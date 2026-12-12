@@ -77,3 +77,19 @@ def test_seed_rejects_invalid_admin_details_with_exit_code_1(
     assert exit_info.value.code == 1
     assert f"{field}: " in capsys.readouterr().err
     assert not database_path.exists()
+
+
+@pytest.mark.parametrize(
+    "rejected_password", ["Sh0rt!", "too-long-secret-" * 5], ids=["too-short", "too-long"]
+)
+def test_seed_rejection_never_prints_the_password(seed_env, capsys, rejected_password):
+    # Seed output lands in deploy logs and terminal scrollback.
+    seed_env.setenv("ADMIN_PASSWORD", rejected_password)
+
+    with pytest.raises(SystemExit):
+        main()
+
+    output = capsys.readouterr()
+    # A prefix, not the whole value: Pydantic shortens long values when printing
+    # them ("too-long-secret-too-...ret-"), which still leaks most of a password.
+    assert rejected_password[:8] not in output.out + output.err
