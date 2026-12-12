@@ -3,6 +3,7 @@ from contextlib import closing
 from unittest.mock import ANY
 
 import bcrypt
+import pytest
 
 VALID_REGISTRATION = {"name": "Asha Rao", "email": "asha@example.com", "password": "s3cret-pass"}
 
@@ -82,3 +83,18 @@ def test_register_with_registered_email_padded_with_whitespace_is_rejected_with_
 
     assert response.status_code == 409
     assert response.json() == {"detail": "Email is already registered"}
+
+
+@pytest.mark.parametrize("missing_field", ["name", "email", "password"])
+def test_register_with_missing_field_is_rejected_with_422(client, database_path, missing_field):
+    payload = {key: value for key, value in VALID_REGISTRATION.items() if key != missing_field}
+
+    response = client.post("/api/auth/register", json=payload)
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["type"] == "missing"
+    assert error["loc"] == ["body", missing_field]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
