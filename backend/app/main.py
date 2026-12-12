@@ -2,6 +2,12 @@
 
 `create_app()` builds a fresh FastAPI instance. Tests call it directly so each
 test can get an app wired with its own dependencies (test database, fixed clock).
+
+There is deliberately no module-level `app = create_app()`: that would build an
+app (and create a database file) as a side effect of merely importing this
+module. Run the server with uvicorn's factory mode instead:
+
+    uvicorn app.main:create_app --factory --reload
 """
 import os
 
@@ -25,5 +31,3 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     return app
 
-
-app = create_app()
