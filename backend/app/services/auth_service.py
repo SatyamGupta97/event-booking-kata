@@ -4,17 +4,13 @@ from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsErr
 from app.domain.roles import Role
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
-from app.security.passwords import (
-    exceeds_bcrypt_limit,
-    hash_password,
-    spend_equal_time_on_unknown_user,
-    verify_password,
-)
+from app.security.passwords import PasswordHasher, exceeds_bcrypt_limit
 
 
 class AuthService:
-    def __init__(self, users: UserRepository) -> None:
+    def __init__(self, users: UserRepository, hasher: PasswordHasher) -> None:
         self._users = users
+        self._hasher = hasher
 
     def register(self, name: str, email: str, password: str) -> User:
         """Create a regular (non-admin) user, storing only a hash of the password."""
@@ -22,7 +18,7 @@ class AuthService:
         if self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()
         return self._users.add(
-            User(name=name, email=email, password_hash=hash_password(password), role=Role.USER)
+            User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.USER)
         )
 
     def login(self, email: str, password: str) -> User:
@@ -34,8 +30,8 @@ class AuthService:
         email = normalize_email(email)
         user = self._users.get_by_email(email)
         if user is None:
-            spend_equal_time_on_unknown_user(password)
+            self._hasher.spend_equal_time_on_unknown_user(password)
             raise InvalidCredentialsError()
-        if not verify_password(password, user.password_hash):
+        if not self._hasher.verify(password, user.password_hash):
             raise InvalidCredentialsError()
         return user

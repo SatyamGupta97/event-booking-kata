@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 DEFAULT_DATABASE_URL = "sqlite:///./event_booking.db"
 DEFAULT_TOKEN_LIFETIME_MINUTES = 60
+DEFAULT_BCRYPT_ROUNDS = 12
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,7 @@ class Settings:
     database_url: str
     jwt_secret: str
     token_lifetime_minutes: int
+    bcrypt_rounds: int
 
 
 def load_settings() -> Settings:
@@ -29,4 +31,5 @@ def load_settings() -> Settings:
         database_url=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL),
         jwt_secret=os.environ["JWT_SECRET"],  # Required: never sign tokens with a default.
         token_lifetime_minutes=token_lifetime_minutes,
+        bcrypt_rounds=int(os.environ.get("BCRYPT_ROUNDS", str(DEFAULT_BCRYPT_ROUNDS))),
     )

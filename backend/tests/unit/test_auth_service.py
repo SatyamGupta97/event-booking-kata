@@ -10,6 +10,7 @@ import pytest
 
 from app.domain.errors import InvalidCredentialsError
 from app.models.user import User
+from app.security.passwords import PasswordHasher
 from app.services.auth_service import AuthService
 
 
@@ -29,7 +30,7 @@ class FakeUserRepository:
 
 
 def test_register_trims_surrounding_whitespace_from_email():
-    service = AuthService(FakeUserRepository())
+    service = AuthService(FakeUserRepository(), PasswordHasher(rounds=4))
 
     user = service.register("Asha Rao", "  asha@example.com \t", "s3cret-pass")
 
@@ -41,7 +42,7 @@ def test_login_with_unknown_email_still_runs_exactly_one_bcrypt_check(monkeypatc
     # and response timing would reveal which emails are registered.
     checkpw = Mock(return_value=False)
     monkeypatch.setattr("app.security.passwords.bcrypt.checkpw", checkpw)
-    service = AuthService(FakeUserRepository())
+    service = AuthService(FakeUserRepository(), PasswordHasher(rounds=4))
 
     with pytest.raises(InvalidCredentialsError):
         service.login("nobody@example.com", "any-password")

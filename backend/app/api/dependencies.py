@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.domain.roles import Role
 from app.repositories.user_repository import UserRepository
+from app.security.passwords import PasswordHasher
 from app.security.tokens import decode_access_token
 from app.services.auth_service import AuthService
 
@@ -28,8 +29,15 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
-    return AuthService(UserRepository(session))
+def get_password_hasher(request: Request) -> PasswordHasher:
+    return request.app.state.password_hasher
+
+
+def get_auth_service(
+    session: Session = Depends(get_session),
+    hasher: PasswordHasher = Depends(get_password_hasher),
+) -> AuthService:
+    return AuthService(UserRepository(session), hasher)
 
 
 @dataclass(frozen=True)

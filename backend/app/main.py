@@ -20,6 +20,7 @@ from app.config import load_settings
 from app.db import Base
 from app.domain.errors import DomainError
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
+from app.security.passwords import PasswordHasher
 
 
 def create_app() -> FastAPI:
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     engine = create_engine(settings.database_url)
     Base.metadata.create_all(engine)
     app.state.session_factory = sessionmaker(engine)
+    app.state.password_hasher = PasswordHasher(settings.bcrypt_rounds)
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(DomainError, domain_error_handler)
