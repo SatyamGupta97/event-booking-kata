@@ -13,10 +13,11 @@ class AuthService:
     def register(self, name: str, email: str, password: str) -> User:
         """Create a regular (non-admin) user, storing only a hash of the password.
 
-        Emails are stored lowercased so that addresses differing only in case
-        count as the same account.
+        Emails are trimmed and lowercased before lookup and storage, so
+        addresses differing only in case or surrounding whitespace count as
+        the same account.
         """
-        email = email.lower()
+        email = email.strip().lower()
         if self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()
         password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
