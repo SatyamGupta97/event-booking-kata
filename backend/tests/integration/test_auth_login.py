@@ -163,3 +163,12 @@ def test_login_with_missing_field_is_rejected_with_422(client, missing_field):
     [error] = response.json()["detail"]
     assert error["type"] == "missing"
     assert error["loc"] == ["body", missing_field]
+
+
+def test_login_rejection_never_echoes_the_password_back(client):
+    # With the email missing, the rejected "input" would be the whole body,
+    # password included.
+    response = client.post("/api/auth/login", json={"password": "s3cret-pass"})
+
+    assert response.status_code == 422
+    assert "s3cret-pass" not in response.text
