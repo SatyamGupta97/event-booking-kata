@@ -30,6 +30,11 @@ class RegisterRequest(BaseModel):
         return password
 
 
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
 class UserResponse(BaseModel):
     # Allows building the response straight from a SQLAlchemy User object.
     model_config = ConfigDict(from_attributes=True)

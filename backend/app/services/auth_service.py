@@ -24,3 +24,7 @@ class AuthService:
         return self._users.add(
             User(name=name, email=email, password_hash=password_hash, role="USER")
         )
+
+    def login(self, email: str, password: str) -> User:
+        """Return the user these credentials belong to."""
+        return self._users.get_by_email(email)

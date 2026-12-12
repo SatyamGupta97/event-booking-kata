@@ -1,9 +1,10 @@
 """Authentication endpoints: HTTP concerns only (parse request, shape response)."""
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.dependencies import get_auth_service
+from app.api.dependencies import get_auth_service, get_jwt_secret
 from app.domain.errors import EmailAlreadyRegisteredError
-from app.schemas.user import RegisterRequest, UserResponse
+from app.schemas.user import LoginRequest, RegisterRequest, UserResponse
+from app.security.tokens import create_access_token
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -21,5 +22,11 @@ def register(
 
 
 @router.post("/login")
-def login() -> dict[str, str]:
-    return {"access_token": "header.payload.signature", "token_type": "bearer"}
+def login(
+    payload: LoginRequest,
+    auth_service: AuthService = Depends(get_auth_service),
+    jwt_secret: str = Depends(get_jwt_secret),
+) -> dict[str, str]:
+    user = auth_service.login(payload.email, payload.password)
+    token = create_access_token(user.id, user.role, jwt_secret)
+    return {"access_token": token, "token_type": "bearer"}

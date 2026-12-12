@@ -18,5 +18,9 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
+def get_jwt_secret(request: Request) -> str:
+    return request.app.state.jwt_secret
+
+
 def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
     return AuthService(UserRepository(session))

@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
     engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:///./event_booking.db"))
     Base.metadata.create_all(engine)
     app.state.session_factory = sessionmaker(engine)
+    app.state.jwt_secret = os.environ["JWT_SECRET"]
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.include_router(health.router)
