@@ -1,4 +1,6 @@
 """Authentication business logic. Knows nothing about HTTP or SQL."""
+from typing import NamedTuple
+
 from app.domain.emails import normalize_email
 from app.domain.errors import (
     EmailAlreadyRegisteredError,
@@ -9,6 +11,11 @@ from app.domain.roles import Role
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.security.passwords import PasswordHasher, exceeds_bcrypt_limit
+
+
+class EnsureAdminResult(NamedTuple):
+    user: User
+    created: bool  # False when the admin already existed and was left unchanged
 
 
 class AuthService:
@@ -23,15 +30,15 @@ class AuthService:
             raise EmailAlreadyRegisteredError()
         return self._add_user(name, email, password, Role.USER)
 
-    def ensure_admin(self, name: str, email: str, password: str) -> User:
+    def ensure_admin(self, name: str, email: str, password: str) -> EnsureAdminResult:
         """Create the admin account. Used by the seed script, never by the API."""
         email = normalize_email(email)
         existing = self._users.get_by_email(email)
         if existing is not None:
             if existing.role != Role.ADMIN:
                 raise EmailBelongsToRegularUserError()
-            return existing
-        return self._add_user(name, email, password, Role.ADMIN)
+            return EnsureAdminResult(existing, created=False)
+        return EnsureAdminResult(self._add_user(name, email, password, Role.ADMIN), created=True)
 
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
