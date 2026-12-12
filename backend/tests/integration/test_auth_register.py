@@ -71,3 +71,14 @@ def test_register_stores_and_returns_email_in_lowercase(client, database_path):
     with closing(sqlite3.connect(database_path)) as db:
         (stored_email,) = db.execute("SELECT email FROM users").fetchone()
     assert stored_email == "asha@example.com"
+
+
+def test_register_with_registered_email_padded_with_whitespace_is_rejected_with_conflict(client):
+    client.post("/api/auth/register", json=VALID_REGISTRATION)
+
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "email": "  asha@example.com \t"}
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Email is already registered"}
