@@ -57,3 +57,10 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return CurrentUser(id=int(claims["sub"]), role=claims["role"])
+
+
+def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """Require a valid token (401 otherwise) whose role is ADMIN (403 otherwise)."""
+    if user.role != "ADMIN":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
+    return user
