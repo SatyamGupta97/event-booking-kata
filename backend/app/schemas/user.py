@@ -10,6 +10,10 @@ BCRYPT_MAX_PASSWORD_BYTES = 72
 
 
 class RegisterRequest(BaseModel):
+    # Allowlist: any field not declared here (e.g. "role") is rejected with 422
+    # rather than silently dropped, so self-promotion attempts are visible.
+    model_config = ConfigDict(extra="forbid")
+
     name: str
     email: EmailStr
     password: str = Field(min_length=8)
