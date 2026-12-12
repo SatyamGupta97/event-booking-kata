@@ -11,6 +11,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.repositories.user_repository import UserRepository
 from app.security.tokens import decode_access_token
 from app.services.auth_service import AuthService
@@ -22,12 +23,8 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
-def get_jwt_secret(request: Request) -> str:
-    return request.app.state.jwt_secret
-
-
-def get_token_lifetime_minutes(request: Request) -> int:
-    return request.app.state.token_lifetime_minutes
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
 
 
 def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
@@ -44,7 +41,7 @@ class CurrentUser:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer()),
-    jwt_secret: str = Depends(get_jwt_secret),
+    settings: Settings = Depends(get_settings),
 ) -> CurrentUser:
     """Require a valid token. HTTPBearer handles a missing one; this rejects bad ones.
 
@@ -52,7 +49,7 @@ def get_current_user(
     request). Trade-off: a role change would only apply to newly issued tokens.
     """
     try:
-        claims = decode_access_token(credentials.credentials, jwt_secret)
+        claims = decode_access_token(credentials.credentials, settings.jwt_secret)
     except jwt.InvalidTokenError:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
