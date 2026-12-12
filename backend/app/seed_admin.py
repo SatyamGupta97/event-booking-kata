@@ -32,7 +32,10 @@ def main() -> None:
         )
         # Inside the session: the commit expired the user's attributes, and
         # reading them reloads from the database, which needs the session open.
-        print(f"Admin created: {result.user.email}")
+        if result.created:
+            print(f"Admin created: {result.user.email}")
+        else:
+            print(f"Admin already exists, password not changed: {result.user.email}")
 
 
 if __name__ == "__main__":
