@@ -1,6 +1,7 @@
 from unittest.mock import ANY
 
 import jwt
+import pytest
 
 REGISTERED_USER = {"name": "Asha Rao", "email": "asha@example.com", "password": "s3cret-pass"}
 
@@ -63,4 +64,28 @@ def test_login_with_unknown_email_is_rejected_with_same_401_as_wrong_password(cl
 
     assert response.status_code == 401
     # Identical to the wrong-password response, so login never reveals which emails exist.
+    assert response.json() == {"detail": "Invalid email or password"}
+
+
+@pytest.mark.parametrize(
+    "email", [REGISTERED_USER["email"], "nobody@example.com"], ids=["registered", "unknown"]
+)
+@pytest.mark.parametrize(
+    "long_password",
+    [
+        "a" * 73,  # 73 characters, 73 bytes
+        "😀" * 19,  # only 19 characters, but 76 bytes in UTF-8
+    ],
+    ids=["73-ascii-bytes", "19-emoji-76-bytes"],
+)
+def test_login_with_password_longer_than_72_bytes_is_rejected_with_401(
+    client, email, long_password
+):
+    # No account can have such a password (registration refuses it), so it is
+    # simply wrong credentials. It must never reach bcrypt, which would crash.
+    register(client)
+
+    response = client.post("/api/auth/login", json={"email": email, "password": long_password})
+
+    assert response.status_code == 401
     assert response.json() == {"detail": "Invalid email or password"}
