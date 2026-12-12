@@ -109,3 +109,19 @@ def test_login_with_password_of_exactly_72_bytes_succeeds(client, max_length_pas
     )
 
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "typed_email",
+    ["ASHA@Example.COM", "  asha@example.com \t"],
+    ids=["different-case", "surrounding-whitespace"],
+)
+def test_login_matches_email_regardless_of_case_and_surrounding_whitespace(client, typed_email):
+    # Registration stores emails trimmed and lowercased, so login must normalise the same way.
+    register(client)
+
+    response = client.post(
+        "/api/auth/login", json={"email": typed_email, "password": REGISTERED_USER["password"]}
+    )
+
+    assert response.status_code == 200
