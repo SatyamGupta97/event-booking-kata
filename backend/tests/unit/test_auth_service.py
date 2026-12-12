@@ -40,7 +40,7 @@ def test_login_with_unknown_email_still_runs_exactly_one_bcrypt_check(monkeypatc
     # Without this check, "no such user" answers faster than "wrong password",
     # and response timing would reveal which emails are registered.
     checkpw = Mock(return_value=False)
-    monkeypatch.setattr("app.services.auth_service.bcrypt.checkpw", checkpw)
+    monkeypatch.setattr("app.security.passwords.bcrypt.checkpw", checkpw)
     service = AuthService(FakeUserRepository())
 
     with pytest.raises(InvalidCredentialsError):

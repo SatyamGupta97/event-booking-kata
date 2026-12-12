@@ -1,16 +1,13 @@
 """Authentication business logic. Knows nothing about HTTP or SQL."""
-import bcrypt
-
 from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
-from app.schemas.user import BCRYPT_MAX_PASSWORD_BYTES
-
-# Checked against when the email is unknown, so that path also pays for one
-# bcrypt comparison. Otherwise "no such user" would answer measurably faster
-# than "wrong password", and response timing would reveal which emails exist.
-# Same default cost as real hashes, so both comparisons take the same time.
-_DUMMY_PASSWORD_HASH = bcrypt.hashpw(b"never-matches-any-real-password", bcrypt.gensalt())
+from app.security.passwords import (
+    exceeds_bcrypt_limit,
+    hash_password,
+    spend_equal_time_on_unknown_user,
+    verify_password,
+)
 
 
 class AuthService:
@@ -27,21 +24,20 @@ class AuthService:
         email = email.strip().lower()
         if self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()
-        password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
         return self._users.add(
-            User(name=name, email=email, password_hash=password_hash, role="USER")
+            User(name=name, email=email, password_hash=hash_password(password), role="USER")
         )
 
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
         # Registration refuses such passwords, so no account can match one; and
         # bcrypt would raise on it. Same answer for every email: leaks nothing.
-        if len(password.encode("utf-8")) > BCRYPT_MAX_PASSWORD_BYTES:
+        if exceeds_bcrypt_limit(password):
             raise InvalidCredentialsError()
         user = self._users.get_by_email(email)
         if user is None:
-            bcrypt.checkpw(password.encode(), _DUMMY_PASSWORD_HASH)
+            spend_equal_time_on_unknown_user(password)
             raise InvalidCredentialsError()
-        if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
+        if not verify_password(password, user.password_hash):
             raise InvalidCredentialsError()
         return user
