@@ -1,7 +1,9 @@
 """Data access for users. The only layer that talks to the database."""
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.domain.errors import EmailAlreadyRegisteredError
 from app.models.user import User
 
 
@@ -15,5 +17,10 @@ class UserRepository:
     def add(self, user: User) -> User:
         """Save a new user and return it with its database-assigned id."""
         self._session.add(user)
-        self._session.commit()
+        try:
+            self._session.commit()
+        except IntegrityError:
+            # Rollback leaves the session usable after the failed commit.
+            self._session.rollback()
+            raise EmailAlreadyRegisteredError()
         return user
