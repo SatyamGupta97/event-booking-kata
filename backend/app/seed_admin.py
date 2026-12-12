@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.config import load_bcrypt_rounds
 from app.db import Base
+from app.domain.errors import EmailBelongsToRegularUserError
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import RegisterRequest
@@ -34,9 +35,17 @@ def main() -> None:
     Base.metadata.create_all(engine)
     hasher = PasswordHasher(bcrypt_rounds)
     with Session(engine) as session:
-        result = AuthService(UserRepository(session), hasher).ensure_admin(
-            admin.name, admin.email, admin.password
-        )
+        try:
+            result = AuthService(UserRepository(session), hasher).ensure_admin(
+                admin.name, admin.email, admin.password
+            )
+        except EmailBelongsToRegularUserError:
+            print(
+                f"{admin.email} belongs to a regular user; refusing to make it an admin.\n"
+                "Set ADMIN_EMAIL to an address that is not registered.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
         # Inside the session: the commit expired the user's attributes, and
         # reading them reloads from the database, which needs the session open.
         if result.created:
