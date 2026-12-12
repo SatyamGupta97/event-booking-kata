@@ -40,3 +40,16 @@ def test_seed_refuses_bcrypt_rounds_outside_4_to_16_before_touching_the_database
         main()
 
     assert not database_path.exists()
+
+
+def test_seed_rerun_says_the_admin_exists_and_the_password_was_not_changed(seed_env, capsys):
+    main()
+    capsys.readouterr()  # Discard the first run's output.
+    # Someone rotates the env var expecting the live password to follow.
+    seed_env.setenv("ADMIN_PASSWORD", "rotated-pass-456")
+
+    main()
+
+    assert capsys.readouterr().out == (
+        "Admin already exists, password not changed: admin@example.com\n"
+    )
