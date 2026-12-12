@@ -12,6 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.domain.roles import Role
 from app.repositories.user_repository import UserRepository
 from app.security.tokens import decode_access_token
 from app.services.auth_service import AuthService
@@ -61,6 +62,6 @@ def get_current_user(
 
 def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
     """Require a valid token (401 otherwise) whose role is ADMIN (403 otherwise)."""
-    if user.role != "ADMIN":
+    if user.role != Role.ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
     return user

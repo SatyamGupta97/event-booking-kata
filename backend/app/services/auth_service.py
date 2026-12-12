@@ -1,6 +1,7 @@
 """Authentication business logic. Knows nothing about HTTP or SQL."""
 from app.domain.emails import normalize_email
 from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
+from app.domain.roles import Role
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.security.passwords import (
@@ -21,7 +22,7 @@ class AuthService:
         if self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()
         return self._users.add(
-            User(name=name, email=email, password_hash=hash_password(password), role="USER")
+            User(name=name, email=email, password_hash=hash_password(password), role=Role.USER)
         )
 
     def login(self, email: str, password: str) -> User:
