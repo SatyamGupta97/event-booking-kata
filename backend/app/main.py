@@ -12,9 +12,11 @@ module. Run the server with uvicorn's factory mode instead:
 import os
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.api.error_handlers import validation_error_handler
 from app.api.routers import auth, health
 from app.db import Base
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
@@ -27,6 +29,7 @@ def create_app() -> FastAPI:
     Base.metadata.create_all(engine)
     app.state.session_factory = sessionmaker(engine)
 
+    app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.include_router(health.router)
     app.include_router(auth.router)
     return app
