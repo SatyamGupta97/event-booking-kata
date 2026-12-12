@@ -4,6 +4,23 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.domain.errors import DomainError, EmailAlreadyRegisteredError, InvalidCredentialsError
+
+# The only place business errors meet HTTP: the domain itself stays framework-free.
+DOMAIN_ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
+    EmailAlreadyRegisteredError: (status.HTTP_409_CONFLICT, "Email is already registered"),
+    InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "Invalid email or password"),
+}
+
+
+async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
+    """Turn a DomainError raised anywhere below the routers into {"detail": ...}."""
+    mapped = DOMAIN_ERROR_RESPONSES.get(type(exc))
+    if mapped is None:
+        raise exc  # Unmapped error is a programming mistake: surface it as a 500.
+    status_code, detail = mapped
+    return JSONResponse(status_code=status_code, content={"detail": detail})
+
 
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     """Same 422 {"detail": [...]} shape as FastAPI's default, minus each error's "input".

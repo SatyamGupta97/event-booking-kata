@@ -16,9 +16,10 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.api.error_handlers import validation_error_handler
+from app.api.error_handlers import domain_error_handler, validation_error_handler
 from app.api.routers import auth, health
 from app.db import Base
+from app.domain.errors import DomainError
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
 
 
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     app.state.jwt_secret = os.environ["JWT_SECRET"]
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.add_exception_handler(DomainError, domain_error_handler)
     app.include_router(health.router)
     app.include_router(auth.router)
     return app
