@@ -21,9 +21,7 @@ class AuthService:
         email = normalize_email(email)
         if self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()
-        return self._users.add(
-            User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.USER)
-        )
+        return self._add_user(name, email, password, Role.USER)
 
     def ensure_admin(self, name: str, email: str, password: str) -> User:
         """Create the admin account. Used by the seed script, never by the API."""
@@ -32,9 +30,7 @@ class AuthService:
             if existing.role != Role.ADMIN:
                 raise EmailBelongsToRegularUserError()
             return existing
-        return self._users.add(
-            User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.ADMIN)
-        )
+        return self._add_user(name, email, password, Role.ADMIN)
 
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
@@ -50,3 +46,9 @@ class AuthService:
         if not self._hasher.verify(password, user.password_hash):
             raise InvalidCredentialsError()
         return user
+
+    def _add_user(self, name: str, email: str, password: str, role: Role) -> User:
+        """Store a new account, keeping only a hash of the password."""
+        return self._users.add(
+            User(name=name, email=email, password_hash=self._hasher.hash(password), role=role)
+        )
