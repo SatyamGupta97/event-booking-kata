@@ -206,3 +206,17 @@ def test_register_with_role_field_is_rejected_with_422(client, database_path):
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+def test_register_with_any_undeclared_field_is_rejected_with_422(client, database_path):
+    # The request schema is an allowlist, not a blocklist of known-dangerous fields.
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "nickname": "ash"}
+    )
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "nickname"]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
