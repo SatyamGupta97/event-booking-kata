@@ -31,7 +31,12 @@ class AuthService:
         return self._add_user(name, email, password, Role.USER)
 
     def ensure_admin(self, name: str, email: str, password: str) -> EnsureAdminResult:
-        """Create the admin account. Used by the seed script, never by the API."""
+        """Create the admin account if it does not exist yet. Used by the seed script.
+
+        Callers validate input first (the seed script uses RegisterRequest, as the
+        router does); this method trusts it. An existing admin is returned untouched,
+        password included; an existing regular user is refused, never promoted.
+        """
         email = normalize_email(email)
         existing = self._users.get_by_email(email)
         if existing is not None:
