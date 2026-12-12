@@ -10,7 +10,7 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.config import DEFAULT_BCRYPT_ROUNDS, DEFAULT_DATABASE_URL
+from app.config import load_bcrypt_rounds, load_database_url
 from app.db import Base
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
 from app.repositories.user_repository import UserRepository
@@ -19,9 +19,13 @@ from app.services.auth_service import AuthService
 
 
 def main() -> None:
-    engine = create_engine(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+    # Configuration first, as in create_app: bad values stop us before any side effects.
+    database_url = load_database_url()
+    bcrypt_rounds = load_bcrypt_rounds()
+
+    engine = create_engine(database_url)
     Base.metadata.create_all(engine)
-    hasher = PasswordHasher(int(os.environ.get("BCRYPT_ROUNDS", str(DEFAULT_BCRYPT_ROUNDS))))
+    hasher = PasswordHasher(bcrypt_rounds)
     with Session(engine) as session:
         result = AuthService(UserRepository(session), hasher).ensure_admin(
             os.environ["ADMIN_NAME"], os.environ["ADMIN_EMAIL"], os.environ["ADMIN_PASSWORD"]
