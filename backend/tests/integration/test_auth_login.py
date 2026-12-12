@@ -1,11 +1,15 @@
 from unittest.mock import ANY
 
+import jwt
+
 REGISTERED_USER = {"name": "Asha Rao", "email": "asha@example.com", "password": "s3cret-pass"}
 
 
-def register(client, user=REGISTERED_USER):
+def register(client, user=REGISTERED_USER) -> int:
+    """Register a user through the API and return their id."""
     response = client.post("/api/auth/register", json=user)
     assert response.status_code == 201, response.text
+    return response.json()["id"]
 
 
 def test_login_with_valid_credentials_returns_bearer_token(client):
@@ -20,3 +24,17 @@ def test_login_with_valid_credentials_returns_bearer_token(client):
     assert response.json() == {"access_token": ANY, "token_type": "bearer"}
     # A JWT is three base64url segments: header.payload.signature
     assert len(response.json()["access_token"].split(".")) == 3
+
+
+def test_login_token_is_signed_and_identifies_the_user_and_role(client, jwt_secret):
+    user_id = register(client)
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": REGISTERED_USER["email"], "password": REGISTERED_USER["password"]},
+    )
+
+    # jwt.decode also verifies the signature, so a forged or unsigned token fails here.
+    claims = jwt.decode(response.json()["access_token"], jwt_secret, algorithms=["HS256"])
+    assert claims["sub"] == str(user_id)  # JWT spec: "sub" is a string
+    assert claims["role"] == "USER"
