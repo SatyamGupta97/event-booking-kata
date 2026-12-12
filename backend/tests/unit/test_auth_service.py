@@ -108,3 +108,18 @@ def test_ensure_admin_rerun_with_differently_written_email_does_nothing():
     service.ensure_admin("Site Admin", "  ADMIN@Example.com ", "admin-pass-123")
 
     assert [user.email for user in users.users] == ["admin@example.com"]
+
+
+def test_ensure_admin_rerun_with_a_different_password_leaves_the_password_unchanged():
+    # Rotating ADMIN_PASSWORD must not silently change a live admin's password;
+    # the seed script reports this case instead.
+    users = FakeUserRepository()
+    hasher = PasswordHasher(rounds=4)
+    service = AuthService(users, hasher)
+    service.ensure_admin("Site Admin", "admin@example.com", "admin-pass-123")
+
+    service.ensure_admin("Site Admin", "admin@example.com", "rotated-pass-456")
+
+    [admin] = users.users
+    assert hasher.verify("admin-pass-123", admin.password_hash)
+    assert not hasher.verify("rotated-pass-456", admin.password_hash)
