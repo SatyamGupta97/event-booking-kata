@@ -18,3 +18,8 @@ def register(
     except EmailAlreadyRegisteredError:
         raise HTTPException(status.HTTP_409_CONFLICT, "Email is already registered")
     return UserResponse.model_validate(user)
+
+
+@router.post("/login")
+def login() -> dict[str, str]:
+    return {"access_token": "header.payload.signature", "token_type": "bearer"}
