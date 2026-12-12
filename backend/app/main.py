@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     Base.metadata.create_all(engine)
     app.state.session_factory = sessionmaker(engine)
     app.state.jwt_secret = os.environ["JWT_SECRET"]
+    app.state.token_lifetime_minutes = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(DomainError, domain_error_handler)

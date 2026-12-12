@@ -26,6 +26,10 @@ def get_jwt_secret(request: Request) -> str:
     return request.app.state.jwt_secret
 
 
+def get_token_lifetime_minutes(request: Request) -> int:
+    return request.app.state.token_lifetime_minutes
+
+
 def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
     return AuthService(UserRepository(session))
 
