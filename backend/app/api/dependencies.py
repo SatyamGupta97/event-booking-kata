@@ -4,11 +4,15 @@ Routers ask for a service via Depends(...); this module decides how it is built.
 Tests can swap any of these with app.dependency_overrides.
 """
 from collections.abc import Iterator
+from dataclasses import dataclass
 
-from fastapi import Depends, Request
+import jwt
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.repositories.user_repository import UserRepository
+from app.security.tokens import decode_access_token
 from app.services.auth_service import AuthService
 
 
@@ -24,3 +28,31 @@ def get_jwt_secret(request: Request) -> str:
 
 def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
     return AuthService(UserRepository(session))
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    """Who is making the request, as stated by their verified token."""
+
+    id: int
+    role: str
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer()),
+    jwt_secret: str = Depends(get_jwt_secret),
+) -> CurrentUser:
+    """Require a valid token. HTTPBearer handles a missing one; this rejects bad ones.
+
+    The role comes from the token rather than a database lookup (no query per
+    request). Trade-off: a role change would only apply to newly issued tokens.
+    """
+    try:
+        claims = decode_access_token(credentials.credentials, jwt_secret)
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return CurrentUser(id=int(claims["sub"]), role=claims["role"])
