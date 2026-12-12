@@ -93,3 +93,23 @@ def test_seed_rejection_never_prints_the_password(seed_env, capsys, rejected_pas
     # A prefix, not the whole value: Pydantic shortens long values when printing
     # them ("too-long-secret-too-...ret-"), which still leaks most of a password.
     assert rejected_password[:8] not in output.out + output.err
+
+
+@pytest.mark.parametrize(
+    "variable", ["DATABASE_URL", "ADMIN_NAME", "ADMIN_EMAIL", "ADMIN_PASSWORD"]
+)
+def test_seed_refuses_to_run_with_a_required_variable_missing(
+    seed_env, tmp_path, capsys, variable
+):
+    # DATABASE_URL has no fallback here, unlike the app: seeding from a laptop
+    # without it would "succeed" into a local SQLite file, leaving the hosted
+    # database with no admin.
+    seed_env.chdir(tmp_path)  # Where that local file would appear.
+    seed_env.delenv(variable)
+
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+
+    assert exit_info.value.code == 1
+    assert f"{variable} is not set" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
