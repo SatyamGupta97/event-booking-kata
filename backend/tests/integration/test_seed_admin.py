@@ -3,8 +3,14 @@ import sqlite3
 from contextlib import closing
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
+from app.db import Base
+from app.repositories.user_repository import UserRepository
+from app.security.passwords import PasswordHasher
 from app.seed_admin import main
+from app.services.auth_service import AuthService
 
 
 @pytest.fixture
@@ -113,3 +119,24 @@ def test_seed_refuses_to_run_with_a_required_variable_missing(
     assert exit_info.value.code == 1
     assert f"{variable} is not set" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
+
+
+def test_seed_refuses_an_email_that_belongs_to_a_regular_user(seed_env, database_path, capsys):
+    engine = create_engine(f"sqlite:///{database_path}")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        AuthService(UserRepository(session), PasswordHasher(rounds=4)).register(
+            "Early Bird", "admin@example.com", "member-pass-123"
+        )
+
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+
+    assert exit_info.value.code == 1
+    assert capsys.readouterr().err == (
+        "admin@example.com belongs to a regular user; refusing to make it an admin.\n"
+        "Set ADMIN_EMAIL to an address that is not registered.\n"
+    )
+    with closing(sqlite3.connect(database_path)) as db:
+        rows = db.execute("SELECT email, role FROM users").fetchall()
+    assert rows == [("admin@example.com", "USER")]
