@@ -220,3 +220,15 @@ def test_register_with_any_undeclared_field_is_rejected_with_422(client, databas
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+@pytest.mark.parametrize("blank_name", ["", "   ", "\t\n"], ids=["empty", "spaces", "tab-newline"])
+def test_register_with_blank_name_is_rejected_with_422(client, database_path, blank_name):
+    response = client.post("/api/auth/register", json={**VALID_REGISTRATION, "name": blank_name})
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "name"]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
