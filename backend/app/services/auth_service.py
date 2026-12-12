@@ -1,7 +1,7 @@
 """Authentication business logic. Knows nothing about HTTP or SQL."""
 import bcrypt
 
-from app.domain.errors import EmailAlreadyRegisteredError
+from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 
@@ -27,4 +27,7 @@ class AuthService:
 
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
-        return self._users.get_by_email(email)
+        user = self._users.get_by_email(email)
+        if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
+            raise InvalidCredentialsError()
+        return user
