@@ -3,6 +3,11 @@
 GET /api/events is the first protected route: the brief lists all event
 endpoints as protected, including viewing the list.
 """
+import jwt
+import pytest
+
+# Claims a real token would carry; only how each bad token is signed differs.
+CLAIMS = {"sub": "1", "role": "USER"}
 
 
 def test_protected_route_without_token_is_rejected_with_401(client):
@@ -17,4 +22,21 @@ def test_401_response_tells_the_client_to_use_a_bearer_token(client):
     response = client.get("/api/events")
 
     assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize(
+    "bad_token",
+    [
+        "not-a-jwt",
+        jwt.encode(CLAIMS, "some-other-secret-that-is-also-32-bytes-long", algorithm="HS256"),
+        jwt.encode(CLAIMS, None, algorithm="none"),  # unsigned: the classic "alg: none" attack
+    ],
+    ids=["malformed", "signed-with-wrong-secret", "unsigned-alg-none"],
+)
+def test_protected_route_with_invalid_token_is_rejected_with_401(client, bad_token):
+    response = client.get("/api/events", headers={"Authorization": f"Bearer {bad_token}"})
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid or expired token"}
     assert response.headers["WWW-Authenticate"] == "Bearer"
