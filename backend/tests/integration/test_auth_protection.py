@@ -66,3 +66,11 @@ def test_protected_route_with_expired_token_is_rejected_with_401(client, jwt_sec
     # Same message as any other bad token, so clients learn nothing about why.
     assert response.json() == {"detail": "Invalid or expired token"}
     assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_admin_only_route_rejects_a_regular_user_with_403(client, user_token):
+    # No request body on purpose: a non-admin is refused before their input is even read.
+    response = client.post("/api/events", headers={"Authorization": f"Bearer {user_token}"})
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Admin access required"}
