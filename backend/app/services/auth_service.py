@@ -4,6 +4,7 @@ import bcrypt
 from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
+from app.schemas.user import BCRYPT_MAX_PASSWORD_BYTES
 
 # Checked against when the email is unknown, so that path also pays for one
 # bcrypt comparison. Otherwise "no such user" would answer measurably faster
@@ -33,6 +34,10 @@ class AuthService:
 
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
+        # Registration refuses such passwords, so no account can match one; and
+        # bcrypt would raise on it. Same answer for every email: leaks nothing.
+        if len(password.encode("utf-8")) > BCRYPT_MAX_PASSWORD_BYTES:
+            raise InvalidCredentialsError()
         user = self._users.get_by_email(email)
         if user is None:
             bcrypt.checkpw(password.encode(), _DUMMY_PASSWORD_HASH)
