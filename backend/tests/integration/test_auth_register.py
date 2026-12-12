@@ -128,3 +128,11 @@ def test_register_with_password_shorter_than_8_characters_is_rejected_with_422(
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+def test_register_with_password_of_exactly_8_characters_is_accepted(client):
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "password": "12345678"}
+    )
+
+    assert response.status_code == 201
