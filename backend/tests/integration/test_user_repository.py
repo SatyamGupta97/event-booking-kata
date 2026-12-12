@@ -5,6 +5,7 @@ registrations can both pass that check. Only the database can close that gap.
 """
 import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import Base
@@ -33,3 +34,12 @@ def test_add_rejects_second_user_with_same_email_even_without_service_check(sess
     # Simulates the race: this insert never went through AuthService's lookup.
     with pytest.raises(EmailAlreadyRegisteredError):
         users.add(make_user("Someone Else", "asha@example.com"))
+
+
+def test_add_does_not_mislabel_other_integrity_errors_as_duplicate_email(session):
+    users = UserRepository(session)
+
+    # A missing name breaks the NOT NULL constraint, not the email one. It must
+    # surface as the real database error, not as "Email is already registered".
+    with pytest.raises(IntegrityError, match="users.name"):
+        users.add(make_user(None, "asha@example.com"))
