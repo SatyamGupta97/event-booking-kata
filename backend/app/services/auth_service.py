@@ -34,6 +34,7 @@ class AuthService:
         # bcrypt would raise on it. Same answer for every email: leaks nothing.
         if exceeds_bcrypt_limit(password):
             raise InvalidCredentialsError()
+        email = email.strip().lower()
         user = self._users.get_by_email(email)
         if user is None:
             spend_equal_time_on_unknown_user(password)
