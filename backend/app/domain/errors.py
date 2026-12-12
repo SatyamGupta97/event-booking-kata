@@ -15,3 +15,11 @@ class EmailAlreadyRegisteredError(DomainError):
 
 class InvalidCredentialsError(DomainError):
     """Raised when login credentials do not match a user."""
+
+
+class EmailBelongsToRegularUserError(Exception):
+    """Raised when the admin seed names an email that a regular user already has.
+
+    Not a DomainError on purpose: only the seed script raises it, never an API
+    route, so it needs no HTTP mapping.
+    """

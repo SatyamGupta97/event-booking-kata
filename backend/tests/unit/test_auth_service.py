@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from app.domain.errors import InvalidCredentialsError
+from app.domain.errors import EmailBelongsToRegularUserError, InvalidCredentialsError
 from app.domain.roles import Role
 from app.models.user import User
 from app.security.passwords import PasswordHasher
@@ -72,3 +72,17 @@ def test_ensure_admin_does_nothing_when_that_admin_already_exists():
     service.ensure_admin("Site Admin", "admin@example.com", "admin-pass-123")
 
     assert [user.email for user in users.users] == ["admin@example.com"]
+
+
+def test_ensure_admin_refuses_to_promote_an_existing_regular_user():
+    # Silently returning the user would let the seed "succeed" with no admin at all;
+    # silently promoting them would hand admin rights to whoever registered first.
+    users = FakeUserRepository()
+    service = AuthService(users, PasswordHasher(rounds=4))
+    service.register("Member", "member@example.com", "member-pass-123")
+
+    with pytest.raises(EmailBelongsToRegularUserError):
+        service.ensure_admin("Site Admin", "member@example.com", "admin-pass-123")
+
+    [user] = users.users
+    assert user.role == Role.USER
