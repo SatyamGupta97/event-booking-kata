@@ -4,6 +4,11 @@ These cover rules that the HTTP layer can mask: for example, EmailStr already
 trims whitespace on the API path, but other callers (like the admin seed
 script) reach AuthService without going through that schema.
 """
+from unittest.mock import Mock
+
+import pytest
+
+from app.domain.errors import InvalidCredentialsError
 from app.models.user import User
 from app.services.auth_service import AuthService
 
@@ -29,3 +34,16 @@ def test_register_trims_surrounding_whitespace_from_email():
     user = service.register("Asha Rao", "  asha@example.com \t", "s3cret-pass")
 
     assert user.email == "asha@example.com"
+
+
+def test_login_with_unknown_email_still_runs_exactly_one_bcrypt_check(monkeypatch):
+    # Without this check, "no such user" answers faster than "wrong password",
+    # and response timing would reveal which emails are registered.
+    checkpw = Mock(return_value=False)
+    monkeypatch.setattr("app.services.auth_service.bcrypt.checkpw", checkpw)
+    service = AuthService(FakeUserRepository())
+
+    with pytest.raises(InvalidCredentialsError):
+        service.login("nobody@example.com", "any-password")
+
+    checkpw.assert_called_once()
