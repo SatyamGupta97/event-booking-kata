@@ -112,3 +112,19 @@ def test_register_with_badly_formatted_email_is_rejected_with_422(client, databa
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+@pytest.mark.parametrize("short_password", ["", "a", "1234567"])
+def test_register_with_password_shorter_than_8_characters_is_rejected_with_422(
+    client, database_path, short_password
+):
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "password": short_password}
+    )
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "password"]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
