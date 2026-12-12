@@ -61,3 +61,14 @@ def test_ensure_admin_creates_an_admin_when_the_email_is_not_registered():
     [admin] = users.users
     assert (admin.name, admin.email, admin.role) == ("Site Admin", "admin@example.com", Role.ADMIN)
     assert hasher.verify("admin-pass-123", admin.password_hash)
+
+
+def test_ensure_admin_does_nothing_when_that_admin_already_exists():
+    # The seed script may run on every deploy, so a second run must be harmless.
+    users = FakeUserRepository()
+    service = AuthService(users, PasswordHasher(rounds=4))
+    service.ensure_admin("Site Admin", "admin@example.com", "admin-pass-123")
+
+    service.ensure_admin("Site Admin", "admin@example.com", "admin-pass-123")
+
+    assert [user.email for user in users.users] == ["admin@example.com"]
