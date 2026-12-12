@@ -26,3 +26,14 @@ def client(database_path: Path, jwt_secret: str, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
     monkeypatch.setenv("JWT_SECRET", jwt_secret)
     return TestClient(create_app())
+
+
+@pytest.fixture
+def user_token(client: TestClient) -> str:
+    """Register a regular user through the API, log in, and return their access token."""
+    credentials = {"email": "member@example.com", "password": "member-pass-123"}
+    registered = client.post("/api/auth/register", json={"name": "Member", **credentials})
+    assert registered.status_code == 201, registered.text
+    logged_in = client.post("/api/auth/login", json=credentials)
+    assert logged_in.status_code == 200, logged_in.text
+    return logged_in.json()["access_token"]

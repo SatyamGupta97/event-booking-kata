@@ -40,3 +40,10 @@ def test_protected_route_with_invalid_token_is_rejected_with_401(client, bad_tok
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid or expired token"}
     assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_protected_route_with_valid_token_is_allowed(client, user_token):
+    # Without this, code that rejected every request would pass all the 401 tests above.
+    response = client.get("/api/events", headers={"Authorization": f"Bearer {user_token}"})
+
+    assert response.status_code == 200
