@@ -5,6 +5,12 @@ from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsErr
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 
+# Checked against when the email is unknown, so that path also pays for one
+# bcrypt comparison. Otherwise "no such user" would answer measurably faster
+# than "wrong password", and response timing would reveal which emails exist.
+# Same default cost as real hashes, so both comparisons take the same time.
+_DUMMY_PASSWORD_HASH = bcrypt.hashpw(b"never-matches-any-real-password", bcrypt.gensalt())
+
 
 class AuthService:
     def __init__(self, users: UserRepository) -> None:
@@ -28,6 +34,9 @@ class AuthService:
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
         user = self._users.get_by_email(email)
+        if user is None:
+            bcrypt.checkpw(password.encode(), _DUMMY_PASSWORD_HASH)
+            raise InvalidCredentialsError()
         if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
             raise InvalidCredentialsError()
         return user
