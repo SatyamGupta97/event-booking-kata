@@ -1,6 +1,10 @@
 """Authentication business logic. Knows nothing about HTTP or SQL."""
 from app.domain.emails import normalize_email
-from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
+from app.domain.errors import (
+    EmailAlreadyRegisteredError,
+    EmailBelongsToRegularUserError,
+    InvalidCredentialsError,
+)
 from app.domain.roles import Role
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
@@ -25,6 +29,8 @@ class AuthService:
         """Create the admin account. Used by the seed script, never by the API."""
         existing = self._users.get_by_email(email)
         if existing is not None:
+            if existing.role != Role.ADMIN:
+                raise EmailBelongsToRegularUserError()
             return existing
         return self._users.add(
             User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.ADMIN)
