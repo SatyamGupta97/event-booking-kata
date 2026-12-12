@@ -89,3 +89,23 @@ def test_login_with_password_longer_than_72_bytes_is_rejected_with_401(
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid email or password"}
+
+
+@pytest.mark.parametrize(
+    "max_length_password",
+    [
+        "a" * 72,  # 72 characters, 72 bytes
+        "😀" * 18,  # 18 characters, exactly 72 bytes in UTF-8
+    ],
+    ids=["72-ascii-bytes", "18-emoji-72-bytes"],
+)
+def test_login_with_password_of_exactly_72_bytes_succeeds(client, max_length_password):
+    # Registration accepts 72 bytes, so login must too, or those users are locked out.
+    register(client, {**REGISTERED_USER, "password": max_length_password})
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": REGISTERED_USER["email"], "password": max_length_password},
+    )
+
+    assert response.status_code == 200
