@@ -23,6 +23,9 @@ class AuthService:
 
     def ensure_admin(self, name: str, email: str, password: str) -> User:
         """Create the admin account. Used by the seed script, never by the API."""
+        existing = self._users.get_by_email(email)
+        if existing is not None:
+            return existing
         return self._users.add(
             User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.ADMIN)
         )
