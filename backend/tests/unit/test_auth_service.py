@@ -86,3 +86,15 @@ def test_ensure_admin_refuses_to_promote_an_existing_regular_user():
 
     [user] = users.users
     assert user.role == Role.USER
+
+
+def test_ensure_admin_stores_the_email_trimmed_and_lowercased():
+    # ADMIN_EMAIL comes from an env var, not through the API schema. Login looks
+    # emails up normalized, so a stored "Admin@Example.com " could never log in.
+    users = FakeUserRepository()
+    service = AuthService(users, PasswordHasher(rounds=4))
+
+    service.ensure_admin("Site Admin", "  Admin@Example.com \t", "admin-pass-123")
+
+    [admin] = users.users
+    assert admin.email == "admin@example.com"
