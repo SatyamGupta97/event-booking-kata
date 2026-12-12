@@ -1,0 +1,30 @@
+"""The admin seed script, run in-process through main() against a real SQLite file."""
+import sqlite3
+from contextlib import closing
+
+import pytest
+
+from app.seed_admin import main
+
+
+@pytest.fixture
+def seed_env(database_path, monkeypatch):
+    """Environment for one seed run: this test's database plus the admin details."""
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
+    monkeypatch.setenv("BCRYPT_ROUNDS", "4")
+    monkeypatch.setenv("ADMIN_NAME", "Site Admin")
+    monkeypatch.setenv("ADMIN_EMAIL", "admin@example.com")
+    monkeypatch.setenv("ADMIN_PASSWORD", "admin-pass-123")
+    # Seeding runs from a laptop against the hosted database, where the API's
+    # signing secret has no business being. The script must not need it.
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    return monkeypatch
+
+
+def test_seed_creates_the_admin_and_says_so(seed_env, database_path, capsys):
+    main()
+
+    with closing(sqlite3.connect(database_path)) as db:
+        rows = db.execute("SELECT name, email, role FROM users").fetchall()
+    assert rows == [("Site Admin", "admin@example.com", "ADMIN")]
+    assert capsys.readouterr().out == "Admin created: admin@example.com\n"
