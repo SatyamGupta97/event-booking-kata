@@ -149,3 +149,17 @@ def test_login_token_expires_after_the_configured_lifetime(
     claims = jwt.decode(response.json()["access_token"], jwt_secret, algorithms=["HS256"])
     # exp and iat come from the same moment of issue, so their gap is exact: no clock needed.
     assert claims["exp"] - claims["iat"] == expected_lifetime_seconds
+
+
+@pytest.mark.parametrize("missing_field", ["email", "password"])
+def test_login_with_missing_field_is_rejected_with_422(client, missing_field):
+    register(client)
+    credentials = {"email": "asha@example.com", "password": "s3cret-pass"}
+    del credentials[missing_field]
+
+    response = client.post("/api/auth/login", json=credentials)
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["type"] == "missing"
+    assert error["loc"] == ["body", missing_field]
