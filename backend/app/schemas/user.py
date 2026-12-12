@@ -3,13 +3,24 @@
 Keeping input and output models separate means the password can only ever
 travel inward: UserResponse has no field that could carry it back out.
 """
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+# bcrypt only hashes the first 72 bytes and bcrypt>=5 refuses anything longer.
+BCRYPT_MAX_PASSWORD_BYTES = 72
 
 
 class RegisterRequest(BaseModel):
     name: str
     email: EmailStr
     password: str = Field(min_length=8)
+
+    @field_validator("password")
+    @classmethod
+    def password_fits_bcrypt_limit(cls, password: str) -> str:
+        # Measured in UTF-8 bytes, not characters: one emoji is 4 bytes.
+        if len(password.encode("utf-8")) > BCRYPT_MAX_PASSWORD_BYTES:
+            raise ValueError(f"Password must be at most {BCRYPT_MAX_PASSWORD_BYTES} bytes")
+        return password
 
 
 class UserResponse(BaseModel):
