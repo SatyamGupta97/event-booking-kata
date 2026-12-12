@@ -19,8 +19,12 @@ class UserRepository:
         self._session.add(user)
         try:
             self._session.commit()
-        except IntegrityError:
+        except IntegrityError as error:
             # Rollback leaves the session usable after the failed commit.
             self._session.rollback()
-            raise EmailAlreadyRegisteredError()
+            # Only the email constraint means "already registered"; any other
+            # integrity failure is a real bug and must surface unchanged.
+            if "users.email" in str(error.orig):
+                raise EmailAlreadyRegisteredError() from error
+            raise
         return user
