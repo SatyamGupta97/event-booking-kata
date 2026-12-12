@@ -38,3 +38,16 @@ def test_login_token_is_signed_and_identifies_the_user_and_role(client, jwt_secr
     claims = jwt.decode(response.json()["access_token"], jwt_secret, algorithms=["HS256"])
     assert claims["sub"] == str(user_id)  # JWT spec: "sub" is a string
     assert claims["role"] == "USER"
+
+
+def test_login_with_wrong_password_is_rejected_with_401(client):
+    register(client)
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": REGISTERED_USER["email"], "password": "wrong-password"},
+    )
+
+    assert response.status_code == 401
+    # Same message as for an unknown email, so login never reveals which emails exist.
+    assert response.json() == {"detail": "Invalid email or password"}
