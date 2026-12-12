@@ -3,6 +3,8 @@
 GET /api/events is the first protected route: the brief lists all event
 endpoints as protected, including viewing the list.
 """
+from datetime import datetime, timedelta, timezone
+
 import jwt
 import pytest
 
@@ -47,3 +49,20 @@ def test_protected_route_with_valid_token_is_allowed(client, user_token):
     response = client.get("/api/events", headers={"Authorization": f"Bearer {user_token}"})
 
     assert response.status_code == 200
+
+
+def test_protected_route_with_expired_token_is_rejected_with_401(client, jwt_secret):
+    # Correctly signed with the app's own secret: the only thing wrong is the time.
+    now = datetime.now(timezone.utc)
+    expired_token = jwt.encode(
+        {**CLAIMS, "iat": now - timedelta(minutes=61), "exp": now - timedelta(minutes=1)},
+        jwt_secret,
+        algorithm="HS256",
+    )
+
+    response = client.get("/api/events", headers={"Authorization": f"Bearer {expired_token}"})
+
+    assert response.status_code == 401
+    # Same message as any other bad token, so clients learn nothing about why.
+    assert response.json() == {"detail": "Invalid or expired token"}
+    assert response.headers["WWW-Authenticate"] == "Bearer"
