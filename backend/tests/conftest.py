@@ -27,15 +27,21 @@ def make_client(
     """Build an app with this test's database and secret, plus any extra env vars.
 
     The app reads its configuration when built, so env vars must be set first.
+    Pass a variable as None to build the app with it unset.
     """
 
-    def build(**extra_env: str) -> TestClient:
+    def build(**extra_env: str | None) -> TestClient:
         monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
         monkeypatch.setenv("JWT_SECRET", jwt_secret)
         # Never inherit a value from the developer's shell: tests see the default.
         monkeypatch.delenv("ACCESS_TOKEN_EXPIRE_MINUTES", raising=False)
+        # Cheapest bcrypt cost, for speed. Production keeps the secure default.
+        monkeypatch.setenv("BCRYPT_ROUNDS", "4")
         for name, value in extra_env.items():
-            monkeypatch.setenv(name, value)
+            if value is None:
+                monkeypatch.delenv(name, raising=False)
+            else:
+                monkeypatch.setenv(name, value)
         return TestClient(create_app())
 
     return build
