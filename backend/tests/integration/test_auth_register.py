@@ -194,3 +194,15 @@ def test_register_rejection_never_echoes_the_password_back(client, rejected_pass
     assert response.status_code == 422
     # Passwords in response bodies leak into logs, proxies and error monitoring.
     assert rejected_password not in response.text
+
+
+def test_register_with_role_field_is_rejected_with_422(client, database_path):
+    # Roles are never self-assigned; admins come only from the seed script.
+    response = client.post("/api/auth/register", json={**VALID_REGISTRATION, "role": "ADMIN"})
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "role"]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
