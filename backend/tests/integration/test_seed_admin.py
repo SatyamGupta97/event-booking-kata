@@ -1,6 +1,10 @@
 """The admin seed script, run in-process through main() against a real SQLite file."""
+import os
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine
@@ -140,3 +144,28 @@ def test_seed_refuses_an_email_that_belongs_to_a_regular_user(seed_env, database
     with closing(sqlite3.connect(database_path)) as db:
         rows = db.execute("SELECT email, role FROM users").fetchall()
     assert rows == [("admin@example.com", "USER")]
+
+
+def test_seed_runs_as_the_real_deploy_command(database_path):
+    # Every other test calls main() in-process. This one runs exactly what gets
+    # typed on deploy, in a clean environment with no JWT_SECRET.
+    backend_dir = Path(__file__).resolve().parents[2]
+    env = {
+        "PATH": os.environ["PATH"],
+        "DATABASE_URL": f"sqlite:///{database_path}",
+        "BCRYPT_ROUNDS": "4",
+        "ADMIN_NAME": "Site Admin",
+        "ADMIN_EMAIL": "admin@example.com",
+        "ADMIN_PASSWORD": "admin-pass-123",
+    }
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "app.seed_admin"],
+        cwd=backend_dir, env=env, capture_output=True, text=True, timeout=60,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout == "Admin created: admin@example.com\n"
+    with closing(sqlite3.connect(database_path)) as db:
+        rows = db.execute("SELECT email, role FROM users").fetchall()
+    assert rows == [("admin@example.com", "ADMIN")]
