@@ -21,6 +21,12 @@ class AuthService:
             User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.USER)
         )
 
+    def ensure_admin(self, name: str, email: str, password: str) -> User:
+        """Create the admin account. Used by the seed script, never by the API."""
+        return self._users.add(
+            User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.ADMIN)
+        )
+
     def login(self, email: str, password: str) -> User:
         """Return the user these credentials belong to."""
         # Registration refuses such passwords, so no account can match one; and
