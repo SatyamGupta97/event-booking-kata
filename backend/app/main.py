@@ -13,6 +13,10 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.post("/api/auth/register", status_code=201)
+    def register(payload: dict) -> dict:
+        return {"id": 1, "name": payload["name"], "email": payload["email"], "role": "USER"}
+
     return app
 
 
