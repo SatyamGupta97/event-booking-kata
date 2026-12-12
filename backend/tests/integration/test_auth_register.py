@@ -98,3 +98,17 @@ def test_register_with_missing_field_is_rejected_with_422(client, database_path,
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+@pytest.mark.parametrize(
+    "bad_email", ["not-an-email", "asha@", "@example.com", "asha example.com", "asha@@example.com"]
+)
+def test_register_with_badly_formatted_email_is_rejected_with_422(client, database_path, bad_email):
+    response = client.post("/api/auth/register", json={**VALID_REGISTRATION, "email": bad_email})
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "email"]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
