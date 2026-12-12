@@ -232,3 +232,16 @@ def test_register_with_blank_name_is_rejected_with_422(client, database_path, bl
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+def test_register_stores_and_returns_name_with_surrounding_whitespace_trimmed(
+    client, database_path
+):
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "name": "  Asha Rao \t"}
+    )
+
+    assert response.json()["name"] == "Asha Rao"
+    with closing(sqlite3.connect(database_path)) as db:
+        (stored_name,) = db.execute("SELECT name FROM users").fetchone()
+    assert stored_name == "Asha Rao"
