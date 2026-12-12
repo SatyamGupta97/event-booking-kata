@@ -176,3 +176,21 @@ def test_register_with_password_of_exactly_72_bytes_is_accepted(client, max_leng
     )
 
     assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "rejected_password",
+    [
+        "Sh0rt-7",  # fails the min-length rule (7 characters)
+        "Too-long-secret-" * 5,  # fails the 72-byte rule (80 bytes)
+    ],
+    ids=["too-short", "too-long"],
+)
+def test_register_rejection_never_echoes_the_password_back(client, rejected_password):
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "password": rejected_password}
+    )
+
+    assert response.status_code == 422
+    # Passwords in response bodies leak into logs, proxies and error monitoring.
+    assert rejected_password not in response.text
