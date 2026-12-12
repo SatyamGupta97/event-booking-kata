@@ -1,7 +1,8 @@
 """Authentication endpoints: HTTP concerns only (parse request, shape response)."""
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import get_auth_service
+from app.domain.errors import EmailAlreadyRegisteredError
 from app.schemas.user import RegisterRequest, UserResponse
 from app.services.auth_service import AuthService
 
@@ -12,5 +13,8 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 def register(
     payload: RegisterRequest, auth_service: AuthService = Depends(get_auth_service)
 ) -> UserResponse:
-    user = auth_service.register(payload.name, payload.email, payload.password)
+    try:
+        user = auth_service.register(payload.name, payload.email, payload.password)
+    except EmailAlreadyRegisteredError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email is already registered")
     return UserResponse.model_validate(user)
