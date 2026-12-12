@@ -160,3 +160,19 @@ def test_register_with_password_longer_than_72_bytes_is_rejected_with_422(
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 0
+
+
+@pytest.mark.parametrize(
+    "max_length_password",
+    [
+        "a" * 72,  # 72 characters, 72 bytes
+        "😀" * 18,  # 18 characters, exactly 72 bytes in UTF-8
+    ],
+    ids=["72-ascii-bytes", "18-emoji-72-bytes"],
+)
+def test_register_with_password_of_exactly_72_bytes_is_accepted(client, max_length_password):
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "password": max_length_password}
+    )
+
+    assert response.status_code == 201
