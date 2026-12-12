@@ -3,7 +3,9 @@
     python -m app.seed_admin
 
 Needs DATABASE_URL and ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD, but not
-JWT_SECRET: it can run from a laptop against the hosted database.
+JWT_SECRET: it can run from a laptop against the hosted database. Unlike the
+app, DATABASE_URL has no local default here, so a forgotten URL fails loudly
+instead of seeding a local SQLite file.
 """
 import os
 import sys
@@ -12,7 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.config import load_bcrypt_rounds, load_database_url
+from app.config import load_bcrypt_rounds
 from app.db import Base
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
 from app.repositories.user_repository import UserRepository
@@ -24,7 +26,7 @@ from app.services.auth_service import AuthService
 def main() -> None:
     # Configuration and input first, as in create_app: bad values stop us before
     # any side effects.
-    database_url = load_database_url()
+    database_url = require_env("DATABASE_URL")  # No local fallback: see the docstring.
     bcrypt_rounds = load_bcrypt_rounds()
     admin = read_admin_details()
 
@@ -47,9 +49,9 @@ def read_admin_details() -> RegisterRequest:
     """The admin's details, checked with the same rules as registration."""
     try:
         return RegisterRequest(
-            name=os.environ["ADMIN_NAME"],
-            email=os.environ["ADMIN_EMAIL"],
-            password=os.environ["ADMIN_PASSWORD"],
+            name=require_env("ADMIN_NAME"),
+            email=require_env("ADMIN_EMAIL"),
+            password=require_env("ADMIN_PASSWORD"),
         )
     except ValidationError as error:
         print("Invalid admin details:", file=sys.stderr)
@@ -57,6 +59,14 @@ def read_admin_details() -> RegisterRequest:
             field = ".".join(str(part) for part in problem["loc"])
             print(f"  {field}: {problem['msg']}", file=sys.stderr)
         sys.exit(1)
+
+
+def require_env(name: str) -> str:
+    value = os.environ.get(name)
+    if value is None:
+        print(f"{name} is not set", file=sys.stderr)
+        sys.exit(1)
+    return value
 
 
 if __name__ == "__main__":
