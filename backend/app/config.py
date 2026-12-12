@@ -30,22 +30,15 @@ def load_settings() -> Settings:
         raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be greater than 0")
 
     return Settings(
-        database_url=load_database_url(),
+        database_url=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL),
         jwt_secret=os.environ["JWT_SECRET"],  # Required: never sign tokens with a default.
         token_lifetime_minutes=token_lifetime_minutes,
         bcrypt_rounds=load_bcrypt_rounds(),
     )
 
 
-# The two settings the admin seed script shares with the app. The script calls
-# these directly rather than load_settings(), which would demand JWT_SECRET.
-
-
-def load_database_url() -> str:
-    return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
-
-
 def load_bcrypt_rounds() -> int:
+    """Also used by the admin seed script, which must not need JWT_SECRET."""
     bcrypt_rounds = int(os.environ.get("BCRYPT_ROUNDS", str(DEFAULT_BCRYPT_ROUNDS)))
     if not MIN_BCRYPT_ROUNDS <= bcrypt_rounds <= MAX_BCRYPT_ROUNDS:
         raise ValueError(
