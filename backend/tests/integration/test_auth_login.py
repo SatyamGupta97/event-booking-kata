@@ -51,3 +51,16 @@ def test_login_with_wrong_password_is_rejected_with_401(client):
     assert response.status_code == 401
     # Same message as for an unknown email, so login never reveals which emails exist.
     assert response.json() == {"detail": "Invalid email or password"}
+
+
+def test_login_with_unknown_email_is_rejected_with_same_401_as_wrong_password(client):
+    register(client)
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "nobody@example.com", "password": REGISTERED_USER["password"]},
+    )
+
+    assert response.status_code == 401
+    # Identical to the wrong-password response, so login never reveals which emails exist.
+    assert response.json() == {"detail": "Invalid email or password"}
