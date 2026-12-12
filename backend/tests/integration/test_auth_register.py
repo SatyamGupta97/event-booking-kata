@@ -60,3 +60,14 @@ def test_register_with_registered_email_in_different_case_is_rejected_with_confl
 
     assert response.status_code == 409
     assert response.json() == {"detail": "Email is already registered"}
+
+
+def test_register_stores_and_returns_email_in_lowercase(client, database_path):
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "email": "Asha@Example.com"}
+    )
+
+    assert response.json()["email"] == "asha@example.com"
+    with closing(sqlite3.connect(database_path)) as db:
+        (stored_email,) = db.execute("SELECT email FROM users").fetchone()
+    assert stored_email == "asha@example.com"
