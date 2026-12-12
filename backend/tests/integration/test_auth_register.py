@@ -49,3 +49,14 @@ def test_register_with_already_registered_email_is_rejected_with_conflict(client
     with closing(sqlite3.connect(database_path)) as db:
         (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
     assert user_count == 1
+
+
+def test_register_with_registered_email_in_different_case_is_rejected_with_conflict(client):
+    client.post("/api/auth/register", json=VALID_REGISTRATION)
+
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "email": "ASHA@Example.COM"}
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Email is already registered"}
