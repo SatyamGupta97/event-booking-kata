@@ -3,7 +3,9 @@
 Keeping input and output models separate means the password can only ever
 travel inward: UserResponse has no field that could carry it back out.
 """
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 # bcrypt only hashes the first 72 bytes and bcrypt>=5 refuses anything longer.
 BCRYPT_MAX_PASSWORD_BYTES = 72
@@ -14,7 +16,8 @@ class RegisterRequest(BaseModel):
     # rather than silently dropped, so self-promotion attempts are visible.
     model_config = ConfigDict(extra="forbid")
 
-    name: str
+    # Trimmed first, then must be non-empty: rejects "", "   " and "\t\n".
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     email: EmailStr
     password: str = Field(min_length=8)
 
