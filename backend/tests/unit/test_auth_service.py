@@ -9,6 +9,7 @@ from unittest.mock import Mock
 import pytest
 
 from app.domain.errors import InvalidCredentialsError
+from app.domain.roles import Role
 from app.models.user import User
 from app.security.passwords import PasswordHasher
 from app.services.auth_service import AuthService
@@ -48,3 +49,15 @@ def test_login_with_unknown_email_still_runs_exactly_one_bcrypt_check(monkeypatc
         service.login("nobody@example.com", "any-password")
 
     checkpw.assert_called_once()
+
+
+def test_ensure_admin_creates_an_admin_when_the_email_is_not_registered():
+    users = FakeUserRepository()
+    hasher = PasswordHasher(rounds=4)
+    service = AuthService(users, hasher)
+
+    service.ensure_admin("Site Admin", "admin@example.com", "admin-pass-123")
+
+    [admin] = users.users
+    assert (admin.name, admin.email, admin.role) == ("Site Admin", "admin@example.com", Role.ADMIN)
+    assert hasher.verify("admin-pass-123", admin.password_hash)
