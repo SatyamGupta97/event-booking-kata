@@ -123,3 +123,17 @@ def test_ensure_admin_rerun_with_a_different_password_leaves_the_password_unchan
     [admin] = users.users
     assert hasher.verify("admin-pass-123", admin.password_hash)
     assert not hasher.verify("rotated-pass-456", admin.password_hash)
+
+
+def test_ensure_admin_reports_whether_it_created_the_admin():
+    # The seed script needs this to tell "created" apart from "already exists,
+    # password not changed".
+    service = AuthService(FakeUserRepository(), PasswordHasher(rounds=4))
+
+    admin_details = ("Site Admin", "admin@example.com", "admin-pass-123")
+
+    first_admin, first_created = service.ensure_admin(*admin_details)
+    rerun_admin, rerun_created = service.ensure_admin(*admin_details)
+
+    assert (first_created, rerun_created) == (True, False)
+    assert rerun_admin is first_admin
