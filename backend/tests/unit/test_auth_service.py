@@ -98,3 +98,13 @@ def test_ensure_admin_stores_the_email_trimmed_and_lowercased():
 
     [admin] = users.users
     assert admin.email == "admin@example.com"
+
+
+def test_ensure_admin_rerun_with_differently_written_email_does_nothing():
+    users = FakeUserRepository()
+    service = AuthService(users, PasswordHasher(rounds=4))
+    service.ensure_admin("Site Admin", "admin@example.com", "admin-pass-123")
+
+    service.ensure_admin("Site Admin", "  ADMIN@Example.com ", "admin-pass-123")
+
+    assert [user.email for user in users.users] == ["admin@example.com"]
