@@ -28,3 +28,15 @@ def test_seed_creates_the_admin_and_says_so(seed_env, database_path, capsys):
         rows = db.execute("SELECT name, email, role FROM users").fetchall()
     assert rows == [("Site Admin", "admin@example.com", "ADMIN")]
     assert capsys.readouterr().out == "Admin created: admin@example.com\n"
+
+
+@pytest.mark.parametrize("rounds", ["3", "17"])
+def test_seed_refuses_bcrypt_rounds_outside_4_to_16_before_touching_the_database(
+    seed_env, database_path, rounds
+):
+    seed_env.setenv("BCRYPT_ROUNDS", rounds)
+
+    with pytest.raises(ValueError, match="BCRYPT_ROUNDS must be between 4 and 16"):
+        main()
+
+    assert not database_path.exists()
