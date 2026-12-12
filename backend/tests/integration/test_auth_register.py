@@ -136,3 +136,27 @@ def test_register_with_password_of_exactly_8_characters_is_accepted(client):
     )
 
     assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "long_password",
+    [
+        "a" * 73,  # 73 characters, 73 bytes
+        "😀" * 19,  # only 19 characters, but 76 bytes in UTF-8 (4 bytes per emoji)
+    ],
+    ids=["73-ascii-bytes", "19-emoji-76-bytes"],
+)
+def test_register_with_password_longer_than_72_bytes_is_rejected_with_422(
+    client, database_path, long_password
+):
+    # bcrypt only accepts up to 72 bytes; anything longer must be refused cleanly, not crash.
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "password": long_password}
+    )
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "password"]
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 0
