@@ -53,3 +53,27 @@ def test_seed_rerun_says_the_admin_exists_and_the_password_was_not_changed(seed_
     assert capsys.readouterr().out == (
         "Admin already exists, password not changed: admin@example.com\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("variable", "value", "field"),
+    [
+        ("ADMIN_PASSWORD", "short", "password"),
+        ("ADMIN_PASSWORD", "a" * 73, "password"),
+        ("ADMIN_EMAIL", "not-an-email", "email"),
+        ("ADMIN_NAME", "   ", "name"),
+    ],
+    ids=["password-too-short", "password-over-72-bytes", "bad-email", "blank-name"],
+)
+def test_seed_rejects_invalid_admin_details_with_exit_code_1(
+    seed_env, database_path, capsys, variable, value, field
+):
+    # Same rules as registration: the script validates with RegisterRequest.
+    seed_env.setenv(variable, value)
+
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+
+    assert exit_info.value.code == 1
+    assert f"{field}: " in capsys.readouterr().err
+    assert not database_path.exists()
