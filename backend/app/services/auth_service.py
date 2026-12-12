@@ -1,0 +1,17 @@
+"""Authentication business logic. Knows nothing about HTTP or SQL."""
+import bcrypt
+
+from app.models.user import User
+from app.repositories.user_repository import UserRepository
+
+
+class AuthService:
+    def __init__(self, users: UserRepository) -> None:
+        self._users = users
+
+    def register(self, name: str, email: str, password: str) -> User:
+        """Create a regular (non-admin) user, storing only a hash of the password."""
+        password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+        return self._users.add(
+            User(name=name, email=email, password_hash=password_hash, role="USER")
+        )

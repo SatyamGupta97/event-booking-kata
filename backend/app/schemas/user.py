@@ -3,7 +3,7 @@
 Keeping input and output models separate means the password can only ever
 travel inward: UserResponse has no field that could carry it back out.
 """
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class RegisterRequest(BaseModel):
@@ -13,6 +13,9 @@ class RegisterRequest(BaseModel):
 
 
 class UserResponse(BaseModel):
+    # Allows building the response straight from a SQLAlchemy User object.
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     email: str
