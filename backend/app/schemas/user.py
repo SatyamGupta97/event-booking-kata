@@ -3,13 +3,13 @@
 Keeping input and output models separate means the password can only ever
 travel inward: UserResponse has no field that could carry it back out.
 """
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class RegisterRequest(BaseModel):
     name: str
     email: EmailStr
-    password: str
+    password: str = Field(min_length=8)
 
 
 class UserResponse(BaseModel):
