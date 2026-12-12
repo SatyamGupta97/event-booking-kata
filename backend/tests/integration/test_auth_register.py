@@ -34,3 +34,18 @@ def test_register_stores_password_as_bcrypt_hash_not_plain_text(client, database
     plain_password = VALID_REGISTRATION["password"]
     assert stored_hash != plain_password
     assert bcrypt.checkpw(plain_password.encode(), stored_hash.encode())
+
+
+def test_register_with_already_registered_email_is_rejected_with_conflict(client, database_path):
+    client.post("/api/auth/register", json=VALID_REGISTRATION)
+
+    response = client.post(
+        "/api/auth/register", json={**VALID_REGISTRATION, "name": "Someone Else"}
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Email is already registered"}
+    # The rejected request must not have created a second user.
+    with closing(sqlite3.connect(database_path)) as db:
+        (user_count,) = db.execute("SELECT COUNT(*) FROM users").fetchone()
+    assert user_count == 1
