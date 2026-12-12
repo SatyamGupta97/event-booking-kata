@@ -1,4 +1,5 @@
 """Shared pytest fixtures."""
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -20,12 +21,30 @@ def jwt_secret() -> str:
 
 
 @pytest.fixture
-def client(database_path: Path, jwt_secret: str, monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    """An HTTP client talking to a freshly built app (no real server needed),
-    pointed at this test's own database file and JWT secret."""
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
-    monkeypatch.setenv("JWT_SECRET", jwt_secret)
-    return TestClient(create_app())
+def make_client(
+    database_path: Path, jwt_secret: str, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., TestClient]:
+    """Build an app with this test's database and secret, plus any extra env vars.
+
+    The app reads its configuration when built, so env vars must be set first.
+    """
+
+    def build(**extra_env: str) -> TestClient:
+        monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
+        monkeypatch.setenv("JWT_SECRET", jwt_secret)
+        # Never inherit a value from the developer's shell: tests see the default.
+        monkeypatch.delenv("ACCESS_TOKEN_EXPIRE_MINUTES", raising=False)
+        for name, value in extra_env.items():
+            monkeypatch.setenv(name, value)
+        return TestClient(create_app())
+
+    return build
+
+
+@pytest.fixture
+def client(make_client: Callable[..., TestClient]) -> TestClient:
+    """An HTTP client talking to a freshly built app with default configuration."""
+    return make_client()
 
 
 @pytest.fixture

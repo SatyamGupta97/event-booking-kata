@@ -125,3 +125,27 @@ def test_login_matches_email_regardless_of_case_and_surrounding_whitespace(clien
     )
 
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("extra_env", "expected_lifetime_seconds"),
+    [
+        ({}, 60 * 60),
+        ({"ACCESS_TOKEN_EXPIRE_MINUTES": "15"}, 15 * 60),
+    ],
+    ids=["default-60-minutes", "configured-15-minutes"],
+)
+def test_login_token_expires_after_the_configured_lifetime(
+    make_client, jwt_secret, extra_env, expected_lifetime_seconds
+):
+    client = make_client(**extra_env)
+    register(client)
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": REGISTERED_USER["email"], "password": REGISTERED_USER["password"]},
+    )
+
+    claims = jwt.decode(response.json()["access_token"], jwt_secret, algorithms=["HS256"])
+    # exp and iat come from the same moment of issue, so their gap is exact: no clock needed.
+    assert claims["exp"] - claims["iat"] == expected_lifetime_seconds
