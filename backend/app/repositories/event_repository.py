@@ -55,22 +55,20 @@ class EventRepository:
     def add(self, event: Event) -> Event:
         """Save a new event and return it with its database-assigned id."""
         self._session.add(event)
-        try:
-            self._session.commit()
-        except IntegrityError as error:
-            self._session.rollback()
-            if is_unique_violation(error, "events", "code"):
-                raise EventCodeAlreadyExistsError() from error
-            raise
+        self._commit()
         return event
 
     def save(self, event: Event) -> Event:
         """Save changes to an event this session already loaded."""
+        self._commit()
+        return event
+
+    def _commit(self) -> None:
         try:
             self._session.commit()
         except IntegrityError as error:
+            # A concurrent create or update took the code after the service checked.
             self._session.rollback()
             if is_unique_violation(error, "events", "code"):
                 raise EventCodeAlreadyExistsError() from error
             raise
-        return event
