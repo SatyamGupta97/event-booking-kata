@@ -1,6 +1,4 @@
 """Booking business logic. Knows nothing about HTTP or SQL."""
-from datetime import UTC, datetime
-
 from app.domain.booking_status import BookingStatus
 from app.domain.clock import Clock
 from app.domain.errors import (
@@ -41,7 +39,7 @@ class BookingService:
         return booking
 
     def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
-        now = datetime.now(UTC)
+        now = self._clock()
         event = self._uow.events.get(event_id)
         if event is None:
             raise EventNotFoundError()
