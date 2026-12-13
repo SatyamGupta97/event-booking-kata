@@ -11,11 +11,10 @@ import os
 import sys
 
 from pydantic import ValidationError
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.config import load_bcrypt_rounds
-from app.db import Base
+from app.db import Base, create_db_engine
 from app.domain.errors import EmailBelongsToRegularUserError
 from app.models import user  # noqa: F401  (registers the table on Base.metadata)
 from app.repositories.user_repository import UserRepository
@@ -31,7 +30,7 @@ def main() -> None:
     bcrypt_rounds = load_bcrypt_rounds()
     admin = read_admin_details()
 
-    engine = create_engine(database_url)
+    engine = create_db_engine(database_url)
     Base.metadata.create_all(engine)
     hasher = PasswordHasher(bcrypt_rounds)
     with Session(engine) as session:

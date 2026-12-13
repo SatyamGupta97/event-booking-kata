@@ -1,10 +1,23 @@
 """Database base class for all ORM models, plus shared column types."""
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, MetaData
-from sqlalchemy.engine import Dialect
+from sqlalchemy import DateTime, MetaData, create_engine
+from sqlalchemy.engine import Dialect, Engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.types import TypeDecorator
+
+
+# How long a SQLite connection waits for another one's write lock before failing
+# with "database is locked". SQLite allows one writer at a time, so concurrent
+# bookings queue here instead of erroring.
+SQLITE_BUSY_TIMEOUT_SECONDS = 10
+
+
+def create_db_engine(database_url: str) -> Engine:
+    """The one place engines are built, for the app and the seed script alike."""
+    if database_url.startswith("sqlite"):
+        return create_engine(database_url, connect_args={"timeout": SQLITE_BUSY_TIMEOUT_SECONDS})
+    return create_engine(database_url)
 
 
 # Every unique=True column gets a predictable name, e.g. uq_events_code. Postgres

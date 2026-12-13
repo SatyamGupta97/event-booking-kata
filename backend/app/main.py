@@ -11,13 +11,12 @@ module. Run the server with uvicorn's factory mode instead:
 """
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.api.error_handlers import domain_error_handler, validation_error_handler
 from app.api.routers import auth, bookings, events, health
 from app.config import load_settings
-from app.db import Base
+from app.db import Base, create_db_engine
 from app.domain.errors import DomainError
 from app.models import booking, event, user  # noqa: F401  (registers the tables on Base.metadata)
 from app.security.passwords import PasswordHasher
@@ -29,7 +28,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Event Ticket Booking API")
     app.state.settings = settings
 
-    engine = create_engine(settings.database_url)
+    engine = create_db_engine(settings.database_url)
     Base.metadata.create_all(engine)
     app.state.session_factory = sessionmaker(engine)
     app.state.password_hasher = PasswordHasher(settings.bcrypt_rounds)
