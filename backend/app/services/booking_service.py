@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 
 from app.domain.booking_status import BookingStatus
-from app.domain.errors import EventAlreadyStartedError, NotEnoughSeatsError
+from app.domain.errors import EventAlreadyStartedError, EventNotFoundError, NotEnoughSeatsError
 from app.models.booking import Booking
 from app.repositories.unit_of_work import BookingUnitOfWork
 
@@ -14,6 +14,8 @@ class BookingService:
     def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
         now = datetime.now(UTC)
         event = self._uow.events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
         if event.starts_at <= now:
             raise EventAlreadyStartedError()
         if not self._uow.events.take_seats(event_id, tickets):
