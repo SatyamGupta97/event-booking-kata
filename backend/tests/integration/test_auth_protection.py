@@ -88,8 +88,8 @@ def test_admin_only_route_rejects_a_regular_user_with_403(client, user_token, me
     assert response.json() == {"detail": "Admin access required"}
 
 
-# My bookings and cancel join this list in the cycles that create those routes.
-BOOKING_ROUTES = [("POST", "/api/events/1/book")]
+# Cancel joins this list in the cycle that creates its route.
+BOOKING_ROUTES = [("POST", "/api/events/1/book"), ("GET", "/api/bookings/me")]
 
 
 @pytest.mark.parametrize(
