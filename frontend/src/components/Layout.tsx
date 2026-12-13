@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { Button } from './ui'
 
 const navLink = ({ isActive }: { isActive: boolean }) =>

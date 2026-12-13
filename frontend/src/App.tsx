@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { AuthProvider } from './auth/AuthContext'
+import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { EventsPage } from './pages/EventsPage'

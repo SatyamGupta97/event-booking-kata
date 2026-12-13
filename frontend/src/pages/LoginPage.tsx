@@ -1,5 +1,5 @@
 import { Link, Navigate, useLocation } from 'react-router'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { Button, FormAlert, TextField } from '../components/ui'
 import { AuthCard } from './AuthCard'
 import { useAuthForm } from './useAuthForm'
