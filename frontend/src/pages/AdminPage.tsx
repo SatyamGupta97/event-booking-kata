@@ -31,7 +31,7 @@ function AdminRow({ event, onAction }: { event: EventItem; onAction: (action: Ev
       </div>
       <div className="flex w-full items-center justify-between gap-x-[22px] border-t-[1.5px] border-dashed border-ink px-4 py-3 font-mono sm:w-auto sm:flex-[0_1_auto] sm:border-t-0 sm:px-5 sm:py-4">
         <span className="text-xl font-semibold">{formatTicketPrice(event.ticketPriceCents)}</span>
-        <span className="text-xs tracking-[0.08em] uppercase">{seatsLeft(event.seatsAvailable)}</span>
+        <span className="text-xs tracking-[0.08em] whitespace-nowrap uppercase">{seatsLeft(event.seatsAvailable)}</span>
         <ActionsMenu eventName={event.name} onSelect={onAction} />
       </div>
     </article>
