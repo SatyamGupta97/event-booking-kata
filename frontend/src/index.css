@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #f2ead8;
+  --color-card: #fbf7ee;
+  --color-ink: #17130f;
+  --color-muted: #4e463c;
+  --color-vermilion: #d13a22;
+
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius-*: initial;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
