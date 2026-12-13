@@ -25,6 +25,11 @@ class EventService:
             raise EventCodeAlreadyExistsError()
         return self._events.add(event)
 
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        event = self._existing(event_id)
+        self._events.add_seats(event_id, seats)
+        return event  # Reloaded on access: the commit expired its old seat count.
+
     def delete(self, event_id: int) -> None:
         event = self._existing(event_id)
         if self._events.has_bookings(event_id):

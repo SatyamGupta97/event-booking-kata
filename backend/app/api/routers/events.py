@@ -6,7 +6,7 @@ from app.api.dependencies import get_current_user, get_event_service, require_ad
 from app.domain.categories import Category
 from app.models.event import Event
 from app.repositories.event_repository import EventSearch
-from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.event import AddSeatsRequest, EventCreate, EventResponse, EventUpdate
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -69,3 +69,12 @@ def update_event(
 )
 def delete_event(event_id: int, events: EventService = Depends(get_event_service)) -> None:
     events.delete(event_id)
+
+
+@router.post(
+    "/{event_id}/add-seats", response_model=EventResponse, dependencies=[Depends(require_admin)]
+)
+def add_seats(
+    event_id: int, payload: AddSeatsRequest, events: EventService = Depends(get_event_service)
+) -> Event:
+    return events.add_seats(event_id, payload.seats)

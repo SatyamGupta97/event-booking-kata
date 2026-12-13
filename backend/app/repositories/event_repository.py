@@ -77,6 +77,15 @@ class EventRepository:
         )
         return result.rowcount == 1
 
+    def add_seats(self, event_id: int, seats: int) -> None:
+        """Increment inside the database, so it can't lose a concurrent booking's change."""
+        self._session.execute(
+            update(Event)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + seats)
+        )
+        self._session.commit()
+
     def has_bookings(self, event_id: int) -> bool:
         """Any booking at all, cancelled ones included."""
         return self._session.scalar(select(exists().where(Booking.event_id == event_id)))

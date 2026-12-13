@@ -45,6 +45,10 @@ class EventUpdate(EventDetails):
     model_config = ConfigDict(extra="forbid")
 
 
+class AddSeatsRequest(CamelModel):
+    seats: Annotated[StrictInt, Field(ge=1)]
+
+
 class EventResponse(CamelModel):
     # Its own field list, not a subclass of EventCreate: the input rules (such as
     # "starts in the future") must not run on events read back from the database.
