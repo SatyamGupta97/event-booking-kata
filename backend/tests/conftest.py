@@ -110,20 +110,31 @@ def create_event(client: TestClient, admin_token: str) -> Callable[..., dict]:
 
 
 @pytest.fixture
-def add_past_event(client: TestClient) -> Callable[..., None]:
+def add_past_event(client: TestClient) -> Callable[..., int]:
     """Insert an event that has already started, straight through the repository.
 
     The API refuses past start times, so this is the only way to get one.
     """
 
-    def add(code: str, name: str = "Old Event") -> None:
+    def add(code: str, name: str = "Old Event") -> int:
         with client.app.state.session_factory() as session:
-            EventRepository(session).add(
+            return EventRepository(session).add(
                 Event(
                     code=code, name=name, venue="Main Hall", category="concert",
                     starts_at=datetime(2020, 3, 1, 19, tzinfo=UTC), ticket_price_cents=2500,
                     seats_available=100,
                 )
-            )
+            ).id
 
     return add
+
+
+@pytest.fixture
+def seats_left(client: TestClient) -> Callable[[int], int]:
+    """An event's seats_available, read from the database (works for past events too)."""
+
+    def read(event_id: int) -> int:
+        with client.app.state.session_factory() as session:
+            return session.get(Event, event_id).seats_available
+
+    return read
