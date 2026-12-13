@@ -1,7 +1,11 @@
 """Event business logic. Knows nothing about HTTP or SQL."""
 from datetime import UTC, datetime
 
-from app.domain.errors import EventCodeAlreadyExistsError, EventNotFoundError
+from app.domain.errors import (
+    EventCodeAlreadyExistsError,
+    EventHasBookingsError,
+    EventNotFoundError,
+)
 from app.models.event import Event
 from app.repositories.event_repository import EventRepository, EventSearch
 
@@ -23,6 +27,8 @@ class EventService:
 
     def delete(self, event_id: int) -> None:
         event = self._existing(event_id)
+        if self._events.has_bookings(event_id):
+            raise EventHasBookingsError()  # Keeps booking history intact.
         self._events.delete(event)
 
     def update(self, event_id: int, details: dict) -> Event:

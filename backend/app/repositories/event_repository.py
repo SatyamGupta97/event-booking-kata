@@ -2,11 +2,12 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.errors import EventCodeAlreadyExistsError
+from app.models.booking import Booking
 from app.models.event import Event
 from app.repositories.unique_violations import is_unique_violation
 
@@ -75,6 +76,10 @@ class EventRepository:
             .values(seats_available=Event.seats_available - seats)
         )
         return result.rowcount == 1
+
+    def has_bookings(self, event_id: int) -> bool:
+        """Any booking at all, cancelled ones included."""
+        return self._session.scalar(select(exists().where(Booking.event_id == event_id)))
 
     def delete(self, event: Event) -> None:
         self._session.delete(event)

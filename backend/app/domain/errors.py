@@ -21,6 +21,10 @@ class EventCodeAlreadyExistsError(DomainError):
     """Raised when creating or updating an event to a code another event already has."""
 
 
+class EventHasBookingsError(DomainError):
+    """Raised when deleting an event that has any booking, even a cancelled one."""
+
+
 class EventNotFoundError(DomainError):
     """Raised when no event has the given id."""
 
