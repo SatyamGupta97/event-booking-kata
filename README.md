@@ -12,6 +12,19 @@ Admins create, edit and delete events and add seats.
 **Live demo:** _added after deployment._ The frontend is on Vercel; the API
 and its database are on Render.
 
+### Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@demo.com` | `DemoAdmin2026` |
+| User | `user@demo.com` | `DemoUser2026` |
+
+These accounts exist only on the demo deployment, and are shared so you can
+try both roles. Anyone with them can book, cancel and edit events, so the demo
+data may be changed or reset at any time. You can also register your own
+account. To run the app with your own admin, see
+[Create an admin](#2-create-an-admin).
+
 ![Events page](docs/screenshots/02-events.png)
 
 ## Contents
