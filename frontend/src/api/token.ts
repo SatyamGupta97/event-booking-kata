@@ -1,11 +1,13 @@
+const KEY = 'accessToken'
+
 export const tokenStore = {
   get(): string | null {
-    throw new Error('not implemented')
+    return localStorage.getItem(KEY)
   },
-  set(_token: string): void {
-    throw new Error('not implemented')
+  set(token: string): void {
+    localStorage.setItem(KEY, token)
   },
   clear(): void {
-    throw new Error('not implemented')
+    localStorage.removeItem(KEY)
   },
 }
