@@ -39,6 +39,17 @@ describe('login', () => {
     expect(tokenStore.get()).toBeNull()
   })
 
+  it('shows the email in the header trimmed and lowercased, as the account stores it', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { access_token: fakeToken(), token_type: 'bearer' }))
+    const { user } = renderApp('/login')
+
+    await user.type(screen.getByLabelText(/email/i), '  Ana@Example.COM ')
+    await user.type(screen.getByLabelText(/password/i), 'secret-pass')
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+
+    expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+  })
+
   it('signs out', async () => {
     tokenStore.set(fakeToken())
     const { user } = renderApp('/events')
