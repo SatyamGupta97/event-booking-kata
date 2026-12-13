@@ -1,6 +1,20 @@
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 
-const labelText = 'font-mono text-[11px] uppercase tracking-[0.14em]'
+export const labelText = 'font-mono text-[11px] uppercase tracking-[0.14em]'
+export const controlStyle =
+  'h-11 min-w-0 border-[1.5px] border-ink bg-card px-3 text-base text-ink normal-case tracking-normal aria-invalid:border-[3px]'
+
+/** The error under a field, or a hint when there is no error. */
+export function FieldNote({ id, error, hint }: { id: string; error?: string; hint?: string }) {
+  const note = error ?? hint
+  if (!note) return null
+  return (
+    <p id={id} className={`font-sans text-sm tracking-normal normal-case ${error ? 'font-semibold' : 'text-muted'}`}>
+      {error && <span aria-hidden="true">✕ </span>}
+      {note}
+    </p>
+  )
+}
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string
@@ -12,7 +26,7 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
 export function TextField({ label, hint, error, className = '', ...input }: TextFieldProps) {
   const id = useId()
   const noteId = `${id}-note`
-  const note = error ?? hint
+  const hasNote = Boolean(error ?? hint)
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <label htmlFor={id} className={labelText}>
@@ -21,16 +35,11 @@ export function TextField({ label, hint, error, className = '', ...input }: Text
       <input
         id={id}
         aria-invalid={error ? true : undefined}
-        aria-describedby={note ? noteId : undefined}
-        className="h-11 min-w-0 border-[1.5px] border-ink bg-card px-3 text-base text-ink aria-invalid:border-[3px]"
+        aria-describedby={hasNote ? noteId : undefined}
+        className={controlStyle}
         {...input}
       />
-      {note && (
-        <p id={noteId} className={error ? 'text-sm font-semibold' : 'text-sm text-muted'}>
-          {error && <span aria-hidden="true">✕ </span>}
-          {note}
-        </p>
-      )}
+      <FieldNote id={noteId} error={error} hint={hint} />
     </div>
   )
 }

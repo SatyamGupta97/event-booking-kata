@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { CATEGORIES, type Category, type SearchFilters as Filters } from '../api/events'
 import { endOfDay, startOfDay } from '../lib/dates'
-import { Button } from './ui'
+import { Button, controlStyle, FieldNote, labelText } from './ui'
 
-const label = 'flex flex-col gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em]'
-const control = 'h-11 min-w-0 border-[1.5px] border-ink bg-card px-2.5 text-ink normal-case tracking-normal aria-invalid:border-[3px]'
+const label = `flex flex-col gap-1.5 ${labelText}`
+const control = controlStyle
 
 function text(form: FormData, key: string): string | undefined {
   const value = String(form.get(key) ?? '').trim()
@@ -35,16 +35,6 @@ function readFilters(form: FormData): Filters | null {
 type Props = {
   onSearch: (filters: Filters | null) => void
   fieldErrors: Record<string, string>
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null
-  return (
-    <span id={id} className="font-sans text-sm font-semibold tracking-normal normal-case">
-      <span aria-hidden="true">✕ </span>
-      {message}
-    </span>
-  )
 }
 
 export function SearchFilters({ onSearch, fieldErrors }: Props) {
@@ -81,12 +71,12 @@ export function SearchFilters({ onSearch, fieldErrors }: Props) {
         <label className={`${label} col-span-2 sm:flex-[2_1_200px]`}>
           Name
           <input name="name" type="text" placeholder="e.g. rock" className={control} {...invalid('name')} />
-          <FieldError id="filter-name-error" message={fieldErrors.name} />
+          <FieldNote id="filter-name-error" error={fieldErrors.name} />
         </label>
         <label className={`${label} col-span-2 sm:flex-[2_1_180px]`}>
           Venue
           <input name="venue" type="text" placeholder="e.g. hall" className={control} {...invalid('venue')} />
-          <FieldError id="filter-venue-error" message={fieldErrors.venue} />
+          <FieldNote id="filter-venue-error" error={fieldErrors.venue} />
         </label>
         <label className={`${label} col-span-2 sm:flex-[1_1_140px]`}>
           Category
@@ -98,17 +88,17 @@ export function SearchFilters({ onSearch, fieldErrors }: Props) {
               </option>
             ))}
           </select>
-          <FieldError id="filter-category-error" message={fieldErrors.category} />
+          <FieldNote id="filter-category-error" error={fieldErrors.category} />
         </label>
         <label className={`${label} sm:flex-[1_1_130px]`}>
           From
           <input name="from" type="date" className={`${control} font-mono text-sm`} {...invalid('from')} />
-          <FieldError id="filter-from-error" message={fieldErrors.from} />
+          <FieldNote id="filter-from-error" error={fieldErrors.from} />
         </label>
         <label className={`${label} sm:flex-[1_1_130px]`}>
           To
           <input name="to" type="date" className={`${control} font-mono text-sm`} {...invalid('to')} />
-          <FieldError id="filter-to-error" message={fieldErrors.to} />
+          <FieldNote id="filter-to-error" error={fieldErrors.to} />
         </label>
         <label className={`${label} sm:flex-[1_1_96px]`}>
           Min $
@@ -122,7 +112,7 @@ export function SearchFilters({ onSearch, fieldErrors }: Props) {
             className={`${control} font-mono text-sm`}
             {...invalid('minPriceCents')}
           />
-          <FieldError id="filter-minPriceCents-error" message={fieldErrors.minPriceCents} />
+          <FieldNote id="filter-minPriceCents-error" error={fieldErrors.minPriceCents} />
         </label>
         <label className={`${label} sm:flex-[1_1_96px]`}>
           Max $
@@ -136,7 +126,7 @@ export function SearchFilters({ onSearch, fieldErrors }: Props) {
             className={`${control} font-mono text-sm`}
             {...invalid('maxPriceCents')}
           />
-          <FieldError id="filter-maxPriceCents-error" message={fieldErrors.maxPriceCents} />
+          <FieldNote id="filter-maxPriceCents-error" error={fieldErrors.maxPriceCents} />
         </label>
         <div className="col-span-2 flex gap-3">
           <Button type="submit" variant="ink" className="flex-1 sm:flex-none">
