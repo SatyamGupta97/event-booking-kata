@@ -46,12 +46,26 @@ class EventRepository:
             query = query.where(Event.ticket_price_cents <= filters.max_price_cents)
         return list(self._session.scalars(query.order_by(Event.starts_at)))
 
+    def get(self, event_id: int) -> Event | None:
+        return self._session.get(Event, event_id)
+
     def get_by_code(self, code: str) -> Event | None:
         return self._session.scalar(select(Event).where(Event.code == code))
 
     def add(self, event: Event) -> Event:
         """Save a new event and return it with its database-assigned id."""
         self._session.add(event)
+        try:
+            self._session.commit()
+        except IntegrityError as error:
+            self._session.rollback()
+            if is_unique_violation(error, "events", "code"):
+                raise EventCodeAlreadyExistsError() from error
+            raise
+        return event
+
+    def save(self, event: Event) -> Event:
+        """Save changes to an event this session already loaded."""
         try:
             self._session.commit()
         except IntegrityError as error:

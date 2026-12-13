@@ -18,7 +18,11 @@ class InvalidCredentialsError(DomainError):
 
 
 class EventCodeAlreadyExistsError(DomainError):
-    """Raised when creating an event with a code another event already has."""
+    """Raised when creating or updating an event to a code another event already has."""
+
+
+class EventNotFoundError(DomainError):
+    """Raised when no event has the given id."""
 
 
 class EmailBelongsToRegularUserError(Exception):

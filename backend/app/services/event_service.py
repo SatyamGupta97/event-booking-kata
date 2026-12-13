@@ -1,7 +1,7 @@
 """Event business logic. Knows nothing about HTTP or SQL."""
 from datetime import UTC, datetime
 
-from app.domain.errors import EventCodeAlreadyExistsError
+from app.domain.errors import EventCodeAlreadyExistsError, EventNotFoundError
 from app.models.event import Event
 from app.repositories.event_repository import EventRepository, EventSearch
 
@@ -20,3 +20,15 @@ class EventService:
         if self._events.get_by_code(event.code) is not None:
             raise EventCodeAlreadyExistsError()
         return self._events.add(event)
+
+    def update(self, event_id: int, details: dict) -> Event:
+        """Replace an event's editable fields; seats are never touched here."""
+        event = self._events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
+        holder = self._events.get_by_code(details["code"])
+        if holder is not None and holder.id != event.id:  # Its own code is no conflict.
+            raise EventCodeAlreadyExistsError()
+        for field, value in details.items():
+            setattr(event, field, value)
+        return self._events.save(event)

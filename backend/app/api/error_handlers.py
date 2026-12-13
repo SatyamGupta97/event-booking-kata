@@ -8,6 +8,7 @@ from app.domain.errors import (
     DomainError,
     EmailAlreadyRegisteredError,
     EventCodeAlreadyExistsError,
+    EventNotFoundError,
     InvalidCredentialsError,
 )
 
@@ -16,6 +17,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     EmailAlreadyRegisteredError: (status.HTTP_409_CONFLICT, "Email is already registered"),
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "Invalid email or password"),
     EventCodeAlreadyExistsError: (status.HTTP_409_CONFLICT, "Event code already exists"),
+    EventNotFoundError: (status.HTTP_404_NOT_FOUND, "Event not found"),
 }
 
 

@@ -16,7 +16,9 @@ class CamelModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
-class EventCreate(CamelModel):
+class EventDetails(CamelModel):
+    """The editable fields and their rules, shared by create and update."""
+
     code: str
     name: str
     venue: str
@@ -24,7 +26,6 @@ class EventCreate(CamelModel):
     # A timezone is required, so "has this event started?" is never ambiguous.
     starts_at: AwareDatetime
     ticket_price_cents: NonNegativeInt
-    seats_available: NonNegativeInt
 
     @field_validator("starts_at")
     @classmethod
@@ -32,6 +33,16 @@ class EventCreate(CamelModel):
         if starts_at <= datetime.now(UTC):
             raise ValueError("Event must start in the future")
         return starts_at
+
+
+class EventCreate(EventDetails):
+    seats_available: NonNegativeInt
+
+
+class EventUpdate(EventDetails):
+    # A full replacement of the editable fields. Anything else, seatsAvailable
+    # included, is a 422: seats change only through bookings and add-seats.
+    model_config = ConfigDict(extra="forbid")
 
 
 class EventResponse(CamelModel):

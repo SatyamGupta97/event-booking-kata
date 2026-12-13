@@ -6,7 +6,7 @@ from app.api.dependencies import get_current_user, get_event_service, require_ad
 from app.domain.categories import Category
 from app.models.event import Event
 from app.repositories.event_repository import EventSearch
-from app.schemas.event import EventCreate, EventResponse
+from app.schemas.event import EventCreate, EventResponse, EventUpdate
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -53,3 +53,12 @@ def create_event(
     payload: EventCreate, events: EventService = Depends(get_event_service)
 ) -> Event:
     return events.create(Event(**payload.model_dump()))
+
+
+@router.put(
+    "/{event_id}", response_model=EventResponse, dependencies=[Depends(require_admin)]
+)
+def update_event(
+    event_id: int, payload: EventUpdate, events: EventService = Depends(get_event_service)
+) -> Event:
+    return events.update(event_id, payload.model_dump())
