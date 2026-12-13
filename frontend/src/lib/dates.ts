@@ -51,10 +51,25 @@ export function dateTime(iso: string): string {
   return `${day} ${monthYear}, ${time}`
 }
 
-export function fromLocalInput(_local: string): string {
-  throw new Error('not implemented')
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/**
+ * datetime-local gives wall time with no zone ("2030-03-01T19:00"); the API needs an
+ * aware time. Keep the wall time the admin typed and add their offset at that moment
+ * (so DST is right): "2030-03-01T19:00:00+05:30".
+ */
+export function fromLocalInput(local: string): string {
+  const [day, time] = local.split('T')
+  const [year, month, date] = day.split('-').map(Number)
+  const [hours, minutes] = time.split(':').map(Number)
+  const offset = -new Date(year, month - 1, date, hours, minutes).getTimezoneOffset()
+  const sign = offset < 0 ? '-' : '+'
+  const abs = Math.abs(offset)
+  return `${day}T${pad(hours)}:${pad(minutes)}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
 }
 
-export function toLocalInput(_iso: string): string {
-  throw new Error('not implemented')
+/** An instant from the API as the value a datetime-local input expects, in local time. */
+export function toLocalInput(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }

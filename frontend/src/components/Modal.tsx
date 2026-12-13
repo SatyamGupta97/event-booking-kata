@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-type ModalProps = { labelledBy: string; onClose: () => void; children: ReactNode }
+type ModalProps = { labelledBy: string; onClose: () => void; children: ReactNode; wide?: boolean }
 
 /**
  * Centered dialog on wider screens, bottom sheet on phones. Escape and the
  * backdrop close it; focus stays inside while open and returns to the opener.
  */
-export function Modal({ labelledBy, onClose, children }: ModalProps) {
+export function Modal({ labelledBy, onClose, children, wide = false }: ModalProps) {
   const panel = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -58,7 +58,9 @@ export function Modal({ labelledBy, onClose, children }: ModalProps) {
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className="relative max-h-[92dvh] w-full overflow-y-auto border-[1.5px] border-b-0 border-ink bg-card px-6 pt-7 pb-6 outline-none sm:w-[500px] sm:border-b-[1.5px] sm:px-7"
+        className={`relative max-h-[92dvh] w-full overflow-y-auto border-[1.5px] border-b-0 border-ink bg-card px-6 pt-7 pb-6 outline-none sm:border-b-[1.5px] sm:px-7 ${
+          wide ? 'sm:w-[620px]' : 'sm:w-[500px]'
+        }`}
       >
         <button
           type="button"

@@ -49,3 +49,22 @@ export function searchEvents(filters: SearchFilters) {
 export function bookEvent(eventId: number, tickets: number) {
   return apiRequest<Booking>(`/api/events/${eventId}/book`, { method: 'POST', body: { tickets } })
 }
+
+/** The editable fields, as sent by the admin form. Left undefined, the API reports them missing. */
+export type EventDetails = Partial<Omit<EventItem, 'id' | 'seatsAvailable'>>
+
+export function createEvent(details: EventDetails & { seatsAvailable?: number }) {
+  return apiRequest<EventItem>('/api/events', { method: 'POST', body: details })
+}
+
+export function updateEvent(eventId: number, details: EventDetails) {
+  return apiRequest<EventItem>(`/api/events/${eventId}`, { method: 'PUT', body: details })
+}
+
+export function deleteEvent(eventId: number) {
+  return apiRequest<void>(`/api/events/${eventId}`, { method: 'DELETE' })
+}
+
+export function addSeats(eventId: number, seats: number | undefined) {
+  return apiRequest<EventItem>(`/api/events/${eventId}/add-seats`, { method: 'POST', body: { seats } })
+}

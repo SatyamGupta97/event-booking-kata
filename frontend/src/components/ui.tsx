@@ -1,4 +1,10 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react'
 
 export const labelText = 'font-mono text-[11px] uppercase tracking-[0.14em]'
 export const controlStyle =
@@ -53,6 +59,30 @@ const buttonVariants = {
   primary: 'border-ink bg-vermilion text-white hover:bg-ink',
   ink: 'border-ink bg-ink text-paper hover:bg-muted',
   outline: 'border-ink bg-transparent text-ink hover:bg-ink hover:text-paper',
+}
+
+type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string }
+
+export function SelectField({ label, error, className = '', children, ...select }: SelectFieldProps) {
+  const id = useId()
+  const noteId = `${id}-note`
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label htmlFor={id} className={labelText}>
+        {label}
+      </label>
+      <select
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? noteId : undefined}
+        className={`${controlStyle} uppercase`}
+        {...select}
+      >
+        {children}
+      </select>
+      <FieldNote id={noteId} error={error} />
+    </div>
+  )
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof buttonVariants }
