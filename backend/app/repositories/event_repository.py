@@ -1,8 +1,11 @@
 """Data access for events."""
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.domain.errors import EventCodeAlreadyExistsError
 from app.models.event import Event
+from app.repositories.unique_violations import is_unique_violation
 
 
 class EventRepository:
@@ -15,5 +18,11 @@ class EventRepository:
     def add(self, event: Event) -> Event:
         """Save a new event and return it with its database-assigned id."""
         self._session.add(event)
-        self._session.commit()
+        try:
+            self._session.commit()
+        except IntegrityError as error:
+            self._session.rollback()
+            if is_unique_violation(error, "events", "code"):
+                raise EventCodeAlreadyExistsError() from error
+            raise
         return event

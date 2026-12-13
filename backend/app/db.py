@@ -1,14 +1,19 @@
 """Database base class for all ORM models, plus shared column types."""
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, MetaData
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.types import TypeDecorator
 
 
+# Every unique=True column gets a predictable name, e.g. uq_events_code. Postgres
+# reports that name on a violation; see repositories/unique_violations.py.
+UNIQUE_CONSTRAINT_NAME = "uq_%(table_name)s_%(column_0_name)s"
+
+
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(naming_convention={"uq": UNIQUE_CONSTRAINT_NAME})
 
 
 class UTCDateTime(TypeDecorator[datetime]):
