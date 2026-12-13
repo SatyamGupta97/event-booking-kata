@@ -50,3 +50,11 @@ export function dateTime(iso: string): string {
   const { day, monthYear, time } = stubDate(iso)
   return `${day} ${monthYear}, ${time}`
 }
+
+export function fromLocalInput(_local: string): string {
+  throw new Error('not implemented')
+}
+
+export function toLocalInput(_iso: string): string {
+  throw new Error('not implemented')
+}
