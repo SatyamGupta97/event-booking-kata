@@ -11,10 +11,14 @@ Admins create, edit and delete events and add seats.
 
 **Live demo:** https://event-booking-kata.vercel.app (frontend on Vercel)
 · API: https://event-booking-kata.onrender.com (Render, with Render Postgres;
-[health](https://event-booking-kata.onrender.com/api/health),
-[API docs](https://event-booking-kata.onrender.com/docs)). The API is on
-Render's free plan and sleeps when idle, so the first request after a quiet
-spell can take up to a minute.
+[API docs](https://event-booking-kata.onrender.com/docs)).
+
+> **Opening the demo? Wake the API first.** It runs on Render's free plan,
+> which puts it to sleep after about 15 minutes without traffic. Open
+> **https://event-booking-kata.onrender.com/api/health** and wait until it
+> shows `{"status":"ok"}`, which can take up to a minute. Then open the site.
+> If you skip this, the first sign-in or page load may hang for that minute
+> while the API wakes up; it is not broken.
 
 ### Demo accounts
 
@@ -327,55 +331,100 @@ Then set the API's `CORS_ORIGINS` to the Vercel URL.
 
 ## My AI usage
 
-I built this project with **Claude Code** (Anthropic's coding agent, running
-Claude Opus in VS Code) as a pair programmer for the whole build: backend,
-frontend, tests and docs. The complete, unedited chat history is in
-[`prompts/`](prompts).
+I used **Claude Code** (Anthropic's coding agent, running Claude Opus in VS
+Code) throughout this project: backend, frontend, tests, deployment checks and
+these docs. The complete, unedited chat history is in [`prompts/`](prompts).
+Commits the AI helped write carry a `Co-authored-by: Claude` trailer.
 
-**How I worked with it**
+### How I used it
 
-- I set the process first: a test list, then one red → green → refactor
-  cycle at a time, each step its own commit. Early on I ran each red test
-  myself before asking for the green step. Later, to save time, I let it run
-  all three steps and reviewed each cycle before the next.
-- Halfway through, I cut the plan from a 66-item test list down to the brief's
-  endpoints and rules, with one parametrized validation test per endpoint.
-  The AI tended to add edge cases and extra tests; keeping the scope tight
-  was my job.
-- I made the design calls, and it implemented them. For example:
-  - A duplicate check that works on both SQLite and Postgres error messages.
-  - A SQLite busy timeout so the concurrency test sees 409s, not "database is
-    locked" 500s.
-  - Strict integers for tickets, with every rejection test checking the seats
-    didn't change.
-  - A test that a price change doesn't alter an existing booking's total.
-  - No price in the nested event on My bookings.
-  - 403 for admins cancelling someone else's booking.
-  - Time zones required on every date.
-- On the frontend, I rejected its first visual proposal as generic, specified
-  the box-office look (palette, fonts, ticket stub, stamp), and reviewed a
-  static preview before any code was written. After each page I asked for
-  changes: rupees with Indian grouping, a one-row phone header, the email
-  lowercased, and both 409s shown in context.
+**I owned the process and the decisions; the AI did most of the typing.**
+Before any code, I had it write a test list from the brief, then worked through
+it one red → green → refactor cycle at a time, each step its own commit. At
+first I ran every red test myself before allowing the green step. Once the
+rhythm was reliable, I let it run all three steps per cycle and reviewed each
+cycle's summary and diff before the next one.
 
-**What it did**
+**Decisions I made, which it then implemented.** Examples:
 
-- Wrote the tests and code for each cycle, ran the suites, and showed me the
-  red failures before the green.
-- Proposed options when there was a real decision to make. For example, three
-  ways to validate the seed script's password; I chose reusing the
-  registration rules.
-- Took the screenshots by driving headless Chrome against the running app,
-  and checked layouts at 375px. That caught real bugs, such as a wrapped SOLD
-  OUT stamp and booking rows overflowing on phones.
-- Drafted this README and the test report, which I reviewed and edited.
+- Unique codes and emails enforced by the database, not just checked first,
+  with the error recognised on both SQLite and Postgres. I pointed out that
+  SQLite's error message carries no constraint name.
+- A SQLite busy timeout, so the concurrency test produces real 409s instead
+  of "database is locked" 500s.
+- Strict integers for tickets and prices, and every rejection test also
+  checking that the seat count didn't change.
+- A test that changing an event's price leaves existing bookings' totals
+  alone, since the brief says "price at time of booking".
+- 403 when anyone but the owner, admins included, tries to cancel a booking.
+- No ticket price inside the nested event on My bookings, because it would
+  confuse users next to their own total.
+- Time zones required on every date. In the admin form, the browser's
+  `datetime-local` value (which has no zone) is sent as ISO with the admin's
+  offset, so the API never gets an ambiguous time.
+- Render Postgres with the internal URL for the API and the external URL from
+  my laptop. Opt-in Postgres tests that I ran against the real database
+  myself, after confirming they couldn't touch the live tables.
 
-**What I checked myself.** I reviewed each step's summary and diff, ran the
-tests myself, and checked each page on a phone-sized screen. Commits whose code the
-AI wrote carry a `Co-authored-by: Claude` trailer.
+**Keeping the scope honest.** Halfway through, the backend plan had grown to
+66 test items, many of them edge cases the brief never asked for. I cut it
+back to the brief's endpoints and rules, with one parametrized validation test
+per endpoint, and kept the careful treatment only where it matters: booking,
+cancelling and concurrency.
 
-**Reflection.** It made the TDD rhythm fast: small red-green steps cost
-seconds, so I kept them small. The main risk was over-engineering. Left
-alone, it adds defensive tests and abstractions the brief doesn't ask for,
-and its confident summaries needed checking against the actual code and
-screens.
+**The frontend look.** I rejected the AI's first visual proposal as generic
+"AI default" styling: indigo, Inter, rounded cards, soft shadows. I specified
+a box-office / gig-poster direction instead: paper and ink, one accent colour
+reserved for clickable actions, condensed type, ticket-stub cards, a SOLD OUT
+stamp. I approved a static preview before any page was built, then reviewed
+each page and asked for changes: rupees with Indian digit grouping, a one-row
+header on phones, the header email normalised, and both 409s (duplicate code,
+deleting an event with bookings) shown in context.
+
+### What the AI did well
+
+- **Fast, disciplined TDD.** With small cycles cheap to run, I kept them
+  small. The tests caught real bugs before they shipped. For example, a red
+  test showed that a negative ticket count would have *added* seats through
+  the conditional update; the fix was a strict `≥ 1` integer.
+- **Checking its own work in a real browser.** It drove headless Chrome
+  against the running app for screenshots and for 375px phone layouts. That
+  found layout bugs the unit tests couldn't see: a wrapped SOLD OUT stamp,
+  booking rows overflowing, a header overlapping at 320px.
+- **Laying out options for real decisions.** For example, three ways to
+  validate the seed script's password; I chose reusing the registration
+  rules, so they live in one place.
+- **Drafting the docs.** It drafted the README and the test report, including
+  mapping each rule in the brief to its tests.
+
+### Where I had to step in
+
+- **Over-engineering.** Left alone, it added defensive tests, pinning tests
+  and abstractions beyond the brief. Trimming that was a constant job.
+- **Confident summaries need checking.** Its reports were usually right, but
+  not always. Once, a screenshot meant to show a booking conflict showed a
+  successful booking, because its own helper script had a bug. It noticed and
+  fixed it, but it's the reason I read the diffs and screens, not only the
+  summaries.
+- **Safety questions it didn't raise on its own.** Before running the
+  Postgres tests on the live database, I asked whether they could wipe or
+  pollute it. They run in a throwaway schema and clean up after themselves,
+  but that's the kind of question I wouldn't skip.
+
+### What I checked myself
+
+I reviewed each step's summary and diff and ran the tests myself. The AI
+created the GitHub repository and pushed at my request. I set up the
+deployment myself: Render Postgres and web service, Vercel, and the
+environment variables. I seeded the live admin and demo accounts from my
+laptop, ran the Postgres tests against the Render database, and checked the
+pages on a phone-sized screen.
+
+### Reflection
+
+AI made the slow parts of TDD cheap: writing the failing test, the boilerplate
+to pass it, the refactor, the commit. That let me spend my attention on what
+the tests should say and on the design decisions. The trade-off is that the
+judgement stays with me. It will happily build more than asked, and its
+summaries need the same review as a colleague's pull request. Next time I'd
+set the brief-only scope on day one rather than trimming halfway.
