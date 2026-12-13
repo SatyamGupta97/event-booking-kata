@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.errors import EmailAlreadyRegisteredError
 from app.models.user import User
+from app.repositories.unique_violations import is_unique_violation
 
 
 class UserRepository:
@@ -24,7 +25,7 @@ class UserRepository:
             self._session.rollback()
             # Only the email constraint means "already registered"; any other
             # integrity failure is a real bug and must surface unchanged.
-            if "users.email" in str(error.orig):
+            if is_unique_violation(error, "users", "email"):
                 raise EmailAlreadyRegisteredError() from error
             raise
         return user
