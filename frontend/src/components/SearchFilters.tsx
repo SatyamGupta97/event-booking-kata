@@ -1,33 +1,24 @@
 import { useState, type FormEvent } from 'react'
 import { CATEGORIES, type Category, type SearchFilters as Filters } from '../api/events'
 import { endOfDay, startOfDay } from '../lib/dates'
+import { formPaise, formText } from '../lib/formData'
 import { Button, controlStyle, FieldNote, labelText } from './ui'
 
 const label = `flex flex-col gap-1.5 ${labelText}`
 const control = controlStyle
 
-function text(form: FormData, key: string): string | undefined {
-  const value = String(form.get(key) ?? '').trim()
-  return value === '' ? undefined : value
-}
-
-function cents(form: FormData, key: string): number | undefined {
-  const value = text(form, key)
-  return value === undefined ? undefined : Math.round(Number(value) * 100)
-}
-
 /** Reads the form into API filters; null when nothing is filled in (plain list). */
 function readFilters(form: FormData): Filters | null {
-  const from = text(form, 'from')
-  const to = text(form, 'to')
+  const from = formText(form, 'from')
+  const to = formText(form, 'to')
   const filters: Filters = {
-    name: text(form, 'name'),
-    venue: text(form, 'venue'),
-    category: text(form, 'category') as Category | undefined,
+    name: formText(form, 'name'),
+    venue: formText(form, 'venue'),
+    category: formText(form, 'category') as Category | undefined,
     from: from && startOfDay(from),
     to: to && endOfDay(to),
-    minPriceCents: cents(form, 'min'),
-    maxPriceCents: cents(form, 'max'),
+    minPriceCents: formPaise(form, 'min'),
+    maxPriceCents: formPaise(form, 'max'),
   }
   return Object.values(filters).some((value) => value !== undefined) ? filters : null
 }

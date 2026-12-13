@@ -2,31 +2,21 @@ import { useId } from 'react'
 import { ApiError } from '../../api/client'
 import { CATEGORIES, createEvent, updateEvent, type Category, type EventDetails, type EventItem } from '../../api/events'
 import { fromLocalInput, localZoneName, toLocalInput } from '../../lib/dates'
+import { formNumber, formPaise, formText } from '../../lib/formData'
 import { Modal } from '../Modal'
 import { Button, FormAlert, SelectField, TextField } from '../ui'
 import { useFormSubmit } from '../useFormSubmit'
 import { DialogHeading } from './DialogHeading'
 
-function text(form: FormData, key: string): string | undefined {
-  const value = String(form.get(key) ?? '').trim()
-  return value === '' ? undefined : value
-}
-
-function number(form: FormData, key: string): number | undefined {
-  const value = text(form, key)
-  return value === undefined ? undefined : Number(value)
-}
-
 function readDetails(form: FormData): EventDetails {
-  const startsAt = text(form, 'startsAt')
-  const rupees = number(form, 'ticketPrice')
+  const startsAt = formText(form, 'startsAt')
   return {
-    code: text(form, 'code'),
-    name: text(form, 'name'),
-    venue: text(form, 'venue'),
-    category: text(form, 'category') as Category | undefined,
+    code: formText(form, 'code'),
+    name: formText(form, 'name'),
+    venue: formText(form, 'venue'),
+    category: formText(form, 'category') as Category | undefined,
     startsAt: startsAt && fromLocalInput(startsAt),
-    ticketPriceCents: rupees === undefined ? undefined : Math.round(rupees * 100),
+    ticketPriceCents: formPaise(form, 'ticketPrice'),
   }
 }
 
@@ -45,7 +35,7 @@ export function EventFormModal({ event, onClose, onSaved }: Props) {
     const details = readDetails(form)
     try {
       if (editing) await updateEvent(event.id, details)
-      else await createEvent({ ...details, seatsAvailable: number(form, 'seatsAvailable') })
+      else await createEvent({ ...details, seatsAvailable: formNumber(form, 'seatsAvailable') })
     } catch (error) {
       // The only 409 here is a duplicate code: put it on the field the admin has to change.
       if (error instanceof ApiError && error.status === 409) {

@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { addSeats, type EventItem } from '../../api/events'
 import { seatsLeft } from '../../lib/eventRules'
+import { formNumber } from '../../lib/formData'
 import { Modal } from '../Modal'
 import { Button, FormAlert, TextField } from '../ui'
 import { useFormSubmit } from '../useFormSubmit'
@@ -11,8 +12,7 @@ type Props = { event: EventItem; onClose: () => void; onSaved: () => void }
 export function AddSeatsModal({ event, onClose, onSaved }: Props) {
   const titleId = useId()
   const { busy, message, fieldErrors, onSubmit } = useFormSubmit(async (form) => {
-    const value = String(form.get('seats') ?? '').trim()
-    await addSeats(event.id, value === '' ? undefined : Number(value))
+    await addSeats(event.id, formNumber(form, 'seats'))
     onSaved()
   })
 
