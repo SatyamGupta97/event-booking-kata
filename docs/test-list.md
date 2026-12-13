@@ -39,8 +39,11 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
 
 - ~~Named `uq_users_email` constraint~~: done; unique violations are recognised
   on SQLite and Postgres (`app/repositories/unique_violations.py`).
-- Before deploying: run the suite once against a real Postgres in Docker, to
-  verify the unique-violation check on a real driver (the suite only simulates
-  Postgres's error).
+- `load_settings` converts Render's `postgres://` URL to `postgresql+psycopg://`
+  (SQLAlchemy reads plain `postgresql://` as psycopg2, which isn't installed).
+- Opt-in Postgres test file, run only when `TEST_POSTGRES_URL` is set: the
+  duplicate email and duplicate event code races against a real Postgres
+  (Docker), since the suite only simulates Postgres's error. Run it once
+  before deploying.
 - Frontend (React + Tailwind)
 - README, screenshots, test report, `prompts/`
