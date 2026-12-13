@@ -39,6 +39,10 @@ export async function apiRequest<T>(path: string, { method = 'GET', body }: Requ
   if (response.status === 204) return undefined as T
 
   const data: unknown = await response.json().catch(() => null)
+  if (response.status === 401 && token) {
+    tokenStore.clear()
+    unauthorizedListeners.forEach((listener) => listener())
+  }
   if (!response.ok) {
     const { message, fieldErrors } = parseErrorBody(data)
     throw new ApiError(response.status, message, fieldErrors)
@@ -46,6 +50,10 @@ export async function apiRequest<T>(path: string, { method = 'GET', body }: Requ
   return data as T
 }
 
-export function onUnauthorized(_listener: () => void): () => void {
-  return () => undefined
+const unauthorizedListeners = new Set<() => void>()
+
+/** Called when the API rejects the stored token (expired or revoked). Returns an unsubscribe. */
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener)
+  return () => unauthorizedListeners.delete(listener)
 }
