@@ -52,3 +52,17 @@ def test_search_with_an_invalid_range_or_date_is_rejected_with_422(client, user_
     )
 
     assert response.status_code == 422
+
+
+def test_search_with_no_filters_returns_the_same_as_the_list(
+    client, user_token, create_event, add_past_event
+):
+    create_event(code="LATER", startsAt="2031-06-01T19:00:00Z")
+    create_event(code="SOONER", startsAt="2030-03-01T19:00:00Z")
+    add_past_event("PAST")
+    headers = {"Authorization": f"Bearer {user_token}"}
+
+    searched = client.get("/api/events/search", headers=headers)
+
+    assert searched.status_code == 200
+    assert searched.json() == client.get("/api/events", headers=headers).json()
