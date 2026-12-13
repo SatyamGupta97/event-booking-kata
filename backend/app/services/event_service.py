@@ -22,19 +22,21 @@ class EventService:
         return self._events.add(event)
 
     def delete(self, event_id: int) -> None:
-        event = self._events.get(event_id)
-        if event is None:
-            raise EventNotFoundError()
+        event = self._existing(event_id)
         self._events.delete(event)
 
     def update(self, event_id: int, details: dict) -> Event:
         """Replace an event's editable fields; seats are never touched here."""
-        event = self._events.get(event_id)
-        if event is None:
-            raise EventNotFoundError()
+        event = self._existing(event_id)
         holder = self._events.get_by_code(details["code"])
         if holder is not None and holder.id != event.id:  # Its own code is no conflict.
             raise EventCodeAlreadyExistsError()
         for field, value in details.items():
             setattr(event, field, value)
         return self._events.save(event)
+
+    def _existing(self, event_id: int) -> Event:
+        event = self._events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
+        return event
