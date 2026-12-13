@@ -6,6 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.repositories.user_repository import UserRepository
+from app.services.auth_service import AuthService
 
 
 @pytest.fixture
@@ -59,6 +61,24 @@ def user_token(client: TestClient) -> str:
     credentials = {"email": "member@example.com", "password": "member-pass-123"}
     registered = client.post("/api/auth/register", json={"name": "Member", **credentials})
     assert registered.status_code == 201, registered.text
+    logged_in = client.post("/api/auth/login", json=credentials)
+    assert logged_in.status_code == 200, logged_in.text
+    return logged_in.json()["access_token"]
+
+
+@pytest.fixture
+def admin_token(client: TestClient) -> str:
+    """Create the admin the way the seed script does, log in, and return the token.
+
+    There is no API route that makes an admin, so this goes through
+    ensure_admin on the test app's own database and hasher. Login still goes
+    through the API, so the token is a real one.
+    """
+    credentials = {"email": "admin@example.com", "password": "admin-pass-123"}
+    with client.app.state.session_factory() as session:
+        AuthService(UserRepository(session), client.app.state.password_hasher).ensure_admin(
+            "Site Admin", **credentials
+        )
     logged_in = client.post("/api/auth/login", json=credentials)
     assert logged_in.status_code == 200, logged_in.text
     return logged_in.json()["access_token"]
