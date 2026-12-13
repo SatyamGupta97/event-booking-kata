@@ -47,3 +47,24 @@ def test_booking_with_invalid_ticket_count_is_rejected_with_422(
 
     assert response.status_code == 422
     assert seats_left(event["id"]) == 100
+
+
+def test_booking_more_tickets_than_seats_left_is_rejected_with_409(
+    client, user_token, create_event, seats_left
+):
+    event = create_event(seatsAvailable=3)
+
+    response = book(client, user_token, event["id"], {"tickets": 4})
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Not enough seats available"}
+    assert seats_left(event["id"]) == 3
+
+
+def test_booking_exactly_the_seats_left_succeeds(client, user_token, create_event, seats_left):
+    event = create_event(seatsAvailable=3)
+
+    response = book(client, user_token, event["id"], {"tickets": 3})
+
+    assert response.status_code == 201, response.text
+    assert seats_left(event["id"]) == 0
