@@ -1,0 +1,117 @@
+
+ RUN  v5.1.2 ~/event-booking-kata/frontend
+      Coverage enabled with v8
+
+ ✓ src/auth/session.test.ts > readSession > reads the user id, role and expiry from the token 4ms
+ ✓ src/auth/session.test.ts > readSession > treats an expired token as logged out 0ms
+ ✓ src/auth/session.test.ts > readSession > treats a malformed token as logged out:  0ms
+ ✓ src/auth/session.test.ts > readSession > treats a malformed token as logged out: not-a-token 0ms
+ ✓ src/auth/session.test.ts > readSession > treats a malformed token as logged out: a.b.c 0ms
+ ✓ src/auth/session.test.ts > readSession > treats a malformed token as logged out: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6Ik9XTkVSIiwiZXhwIjoxNzk3MTQ0NjY1fQ.signature 0ms
+ ✓ src/api/errors.test.ts > parseErrorBody > uses a string detail as the message 5ms
+ ✓ src/api/errors.test.ts > parseErrorBody > maps a 422 detail list to field errors keyed by the last loc part 0ms
+ ✓ src/api/errors.test.ts > parseErrorBody > uses a model-level validation error as the message, without the "Value error" prefix 0ms
+ ✓ src/api/errors.test.ts > parseErrorBody > falls back to a generic message for an unexpected body: null 0ms
+ ✓ src/api/errors.test.ts > parseErrorBody > falls back to a generic message for an unexpected body: "Internal Server Error" 1ms
+ ✓ src/api/errors.test.ts > parseErrorBody > falls back to a generic message for an unexpected body: {} 2ms
+ ✓ src/api/errors.test.ts > parseErrorBody > falls back to a generic message for an unexpected body: {"detail":42} 0ms
+ ✓ src/api/errors.test.ts > parseErrorBody > falls back to a generic message for an unexpected body: {"detail":[]} 0ms
+ ✓ src/lib/dates.test.ts > fromLocalInput > in UTC turns 2030-03-01T19:00 into 2030-03-01T19:00:00+00:00 2ms
+ ✓ src/lib/dates.test.ts > fromLocalInput > in Asia/Kolkata turns 2030-03-01T19:00 into 2030-03-01T19:00:00+05:30 1ms
+ ✓ src/lib/dates.test.ts > fromLocalInput > in America/New_York turns 2030-07-01T09:30 into 2030-07-01T09:30:00-04:00 1ms
+ ✓ src/lib/dates.test.ts > fromLocalInput > in America/New_York turns 2030-01-01T09:30 into 2030-01-01T09:30:00-05:00 1ms
+ ✓ src/lib/dates.test.ts > toLocalInput > shows a stored instant as the viewer’s local wall time for the input 1ms
+ ✓ src/lib/money.test.ts > formatCents > formats 0 paise as ₹0.00, grouped the Indian way 4ms
+ ✓ src/lib/money.test.ts > formatCents > formats 5 paise as ₹0.05, grouped the Indian way 0ms
+ ✓ src/lib/money.test.ts > formatCents > formats 2500 paise as ₹25.00, grouped the Indian way 0ms
+ ✓ src/lib/money.test.ts > formatCents > formats 123456 paise as ₹1,234.56, grouped the Indian way 0ms
+ ✓ src/lib/money.test.ts > formatCents > formats 12345678 paise as ₹1,23,456.78, grouped the Indian way 0ms
+ ✓ src/lib/money.test.ts > formatTicketPrice > shows free events as FREE 0ms
+ ✓ src/lib/money.test.ts > formatTicketPrice > shows paid events in rupees 0ms
+ ✓ src/api/client.test.ts > apiRequest > sends the stored token as a Bearer header 7ms
+ ✓ src/api/client.test.ts > apiRequest > sends no Authorization header without a token 1ms
+ ✓ src/api/client.test.ts > apiRequest > posts a JSON body and returns the parsed response 1ms
+ ✓ src/api/client.test.ts > apiRequest > returns undefined for 204 No Content 1ms
+ ✓ src/api/client.test.ts > apiRequest > throws an ApiError carrying the status, message and field errors 1ms
+ ✓ src/api/client.test.ts > apiRequest > throws an ApiError with status 0 when the server cannot be reached 0ms
+ ✓ src/api/client.test.ts > an expired or rejected token > is cleared and reported when the API answers 401 to a request that sent it 1ms
+ ✓ src/pages/bookings.test.tsx > my bookings > lists each booking with its event, tickets, total, status and booking time 83ms
+ ✓ src/pages/events.test.tsx > event list > shows each upcoming event as a card with a Book button 83ms
+ ✓ src/pages/events.test.tsx > event list > disables booking for a sold-out event 16ms
+ ✓ src/pages/admin.test.tsx > admin access > sends a regular user back to events 82ms
+ ✓ src/pages/bookings.test.tsx > my bookings > offers Cancel only on confirmed bookings of events that have not started 23ms
+ ✓ src/pages/bookings.test.tsx > my bookings > cancels after confirming, and shows the booking as cancelled 46ms
+ ✓ src/pages/bookings.test.tsx > my bookings > keeps the booking when the user changes their mind 37ms
+ ✓ src/pages/events.test.tsx > event list > disables booking for an event that has already started 14ms
+ ✓ src/pages/events.test.tsx > event list > says so when there are no events 10ms
+ ✓ src/pages/bookings.test.tsx > my bookings > shows a refused cancel in the row 31ms
+ ✓ src/pages/bookings.test.tsx > my bookings > says so when there are no bookings 10ms
+ ✓ src/pages/auth.test.tsx > login > sends a logged-out visitor to login, then back to the page they asked for 172ms
+ ✓ src/pages/auth.test.tsx > login > shows the API message for wrong credentials and stays logged out 79ms
+ ✓ src/pages/events.test.tsx > search > sends the filled-in filters, with rupees as paise and dates as whole days 155ms
+ ✓ src/pages/admin.test.tsx > create event > sends the form with the start time as ISO with the local offset, rupees as paise 200ms
+ ✓ src/pages/auth.test.tsx > login > shows the email in the header trimmed and lowercased, as the account stores it 90ms
+ ✓ src/pages/auth.test.tsx > login > signs out 27ms
+ ✓ src/pages/events.test.tsx > search > shows the API message when the filters are rejected 82ms
+ ✓ src/pages/events.test.tsx > book modal > starts at one ticket, stays within the seats left and shows the live total 50ms
+ ✓ src/pages/admin.test.tsx > create event > shows a duplicate code on the Code field and keeps the form open 170ms
+ ✓ src/pages/auth.test.tsx > header on phones > keeps the email and sign out in the account menu 39ms
+ ✓ src/pages/auth.test.tsx > register > creates the account, signs in and lands on events 92ms
+ ✓ src/pages/events.test.tsx > book modal > books the chosen tickets, confirms, and refreshes the seats 54ms
+ ✓ src/pages/events.test.tsx > book modal > shows a 409 inside the modal and updates the seats left 71ms
+ ✓ src/pages/admin.test.tsx > create event > shows validation errors under their fields 36ms
+ ✓ src/pages/admin.test.tsx > edit event > starts from the current values and sends the editable fields only 79ms
+ ✓ src/pages/auth.test.tsx > register > shows validation errors next to the field 78ms
+ ✓ src/pages/admin.test.tsx > add seats > adds the seats and shows the new count 54ms
+ ✓ src/pages/admin.test.tsx > delete event > deletes after confirming 34ms
+ ✓ src/pages/admin.test.tsx > delete event > explains in the dialog when the event has bookings 39ms
+
+ Test Files  9 passed (9)
+      Tests  63 passed (63)
+   Start at  05:51:03
+   Duration  2.07s (environment 60%, tests 17%, setup 13%, import 4%, transform 3%, worker 3%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   93.17 |    87.16 |    92.9 |   95.88 |                   
+ src/api           |   96.84 |    94.23 |   96.96 |     100 |                   
+  client.ts        |   96.77 |      100 |   83.33 |     100 |                   
+  errors.ts        |   95.65 |       96 |     100 |     100 | 12                
+  useApi.ts        |      95 |    66.66 |     100 |     100 | 21-23             
+ src/auth          |   95.31 |    87.87 |     100 |     100 |                   
+  session.ts       |   91.66 |    85.71 |     100 |     100 | 12,28,30          
+  useAuth.ts       |      80 |       50 |     100 |     100 | 18                
+ src/components    |   85.53 |    80.82 |    85.1 |   89.04 |                   
+  AccountMenu.tsx  |    87.5 |      100 |      75 |     100 |                   
+  BookModal.tsx    |   94.73 |    85.71 |      75 |   94.73 | 100               
+  BookingRow.tsx   |     100 |    96.15 |     100 |     100 | 35                
+  Layout.tsx       |     100 |    91.66 |     100 |     100 | 13                
+  Modal.tsx        |   59.37 |    31.81 |     100 |   64.28 | 27-36             
+  ...chFilters.tsx |   81.25 |       70 |   66.66 |   85.71 | 50-59             
+  ui.tsx           |   94.73 |     91.3 |   85.71 |   94.44 | 113               
+  useDismiss.ts    |      75 |       50 |      80 |   88.88 | 11                
+  useFormSubmit.ts |   93.75 |       75 |     100 |   93.33 | 23                
+ ...mponents/admin |   97.77 |     91.3 |   93.33 |     100 |                   
+  ActionsMenu.tsx  |   91.66 |      100 |   83.33 |     100 |                   
+  ...eatsModal.tsx |     100 |       75 |     100 |     100 | 24                
+  ...ventModal.tsx |     100 |    83.33 |     100 |     100 | 22-23             
+  ...FormModal.tsx |     100 |    96.15 |     100 |     100 | 55                
+ src/lib           |     100 |     87.5 |     100 |     100 |                   
+  dates.ts         |     100 |       75 |     100 |     100 | 34                
+  eventRules.ts    |     100 |    85.71 |     100 |     100 | 14,25             
+  formData.ts      |     100 |     87.5 |     100 |     100 | 3                 
+ src/pages         |   95.83 |     92.3 |    90.9 |   97.56 |                   
+  AdminPage.tsx    |    92.3 |    93.75 |   85.71 |     100 | 65                
+  EventsPage.tsx   |    90.9 |    95.23 |      80 |   88.88 | 50                
+  ...kingsPage.tsx |     100 |    83.33 |     100 |     100 | 13,28             
+  RegisterPage.tsx |     100 |     87.5 |     100 |     100 | 34                
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.17% ( 437/469 )
+Branches     : 87.16% ( 326/374 )
+Functions    : 92.9% ( 144/155 )
+Lines        : 95.88% ( 396/413 )
+================================================================================
