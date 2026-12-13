@@ -25,7 +25,7 @@ describe('event list', () => {
     const rock = await card('Rock Night')
     expect(rock).toHaveTextContent('Main Hall')
     expect(rock).toHaveTextContent('concert · ROCK-01')
-    expect(rock).toHaveTextContent('$25.00')
+    expect(rock).toHaveTextContent('₹25.00')
     expect(rock).toHaveTextContent('98 seats left')
     expect(within(rock).getByRole('button', { name: 'Book' })).toBeEnabled()
   })
@@ -58,7 +58,7 @@ describe('event list', () => {
 })
 
 describe('search', () => {
-  it('sends the filled-in filters, with dollars as cents and dates as whole days', async () => {
+  it('sends the filled-in filters, with rupees as paise and dates as whole days', async () => {
     serve(fetchMock, {
       'GET /api/events': () => jsonResponse(200, []),
       'GET /api/events/search': () => jsonResponse(200, [anEvent({ name: 'Rock Matinee' })]),
@@ -69,8 +69,8 @@ describe('search', () => {
     await user.selectOptions(screen.getByLabelText('Category'), 'concert')
     await user.type(screen.getByLabelText('From'), '2030-03-01')
     await user.type(screen.getByLabelText('To'), '2030-03-31')
-    await user.type(screen.getByLabelText('Min $'), '10')
-    await user.type(screen.getByLabelText('Max $'), '50.5')
+    await user.type(screen.getByLabelText('Min ₹'), '10')
+    await user.type(screen.getByLabelText('Max ₹'), '50.5')
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
     expect(await card('Rock Matinee')).toBeInTheDocument()
@@ -121,8 +121,8 @@ describe('book modal', () => {
 
     expect(within(dialog).getByRole('status')).toHaveTextContent('3')
     expect(more).toBeDisabled()
-    expect(dialog).toHaveTextContent('3 × $25.00')
-    expect(dialog).toHaveTextContent('$75.00')
+    expect(dialog).toHaveTextContent('3 × ₹25.00')
+    expect(dialog).toHaveTextContent('₹75.00')
   })
 
   it('books the chosen tickets, confirms, and refreshes the seats', async () => {
@@ -144,7 +144,7 @@ describe('book modal', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirm booking' }))
 
     expect(await within(dialog).findByText(/booked/i)).toBeInTheDocument()
-    expect(dialog).toHaveTextContent('$50.00')
+    expect(dialog).toHaveTextContent('₹50.00')
     expect(within(dialog).getByRole('link', { name: /my bookings/i })).toHaveAttribute('href', '/bookings')
     expect(await card('Rock Night')).toHaveTextContent('96 seats left')
   })
