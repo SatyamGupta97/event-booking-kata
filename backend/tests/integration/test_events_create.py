@@ -78,3 +78,21 @@ def test_create_event_with_duplicate_code_is_rejected_with_409(
     with closing(sqlite3.connect(database_path)) as db:
         rows = db.execute("SELECT code, name FROM events").fetchall()
     assert rows == [("ROCK-01", "Rock Night")]
+
+
+def test_event_code_is_stored_trimmed_and_uppercased(client, admin_token):
+    response = admin_creates(client, admin_token, {**VALID_EVENT, "code": "  rock-01 "})
+
+    assert response.status_code == 201, response.text
+    assert response.json()["code"] == "ROCK-01"
+
+
+@pytest.mark.parametrize("same_code", ["rock-01", " ROCK-01 ", "Rock-01"])
+def test_create_with_a_code_differing_only_in_case_or_whitespace_is_rejected_with_409(
+    client, admin_token, same_code
+):
+    admin_creates(client, admin_token, VALID_EVENT)
+
+    response = admin_creates(client, admin_token, {**VALID_EVENT, "code": same_code})
+
+    assert response.status_code == 409

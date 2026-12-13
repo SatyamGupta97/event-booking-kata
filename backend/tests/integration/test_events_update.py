@@ -83,3 +83,14 @@ def event_by_id(client, token, event_id):
     """The event as the list endpoint shows it now."""
     response = client.get("/api/events", headers={"Authorization": f"Bearer {token}"})
     return next(event for event in response.json() if event["id"] == event_id)
+
+
+def test_update_to_another_events_code_in_other_case_is_rejected_with_409(
+    client, admin_token, create_event
+):
+    create_event(code="ROCK-01")
+    jazz = create_event(code="JAZZ-01")
+
+    response = admin_updates(client, admin_token, jazz["id"], {**UPDATE, "code": " rock-01 "})
+
+    assert response.status_code == 409
