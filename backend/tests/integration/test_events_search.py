@@ -36,3 +36,19 @@ def test_search_events(client, user_token, create_event, add_past_event, params,
 
     assert response.status_code == 200, response.text
     assert [event["code"] for event in response.json()] == expected_codes
+
+
+INVALID_SEARCHES = {
+    "from-after-to": {"from": "2030-05-01T00:00:00Z", "to": "2030-04-01T00:00:00Z"},
+    "min-above-max": {"minPriceCents": 5000, "maxPriceCents": 1000},
+    "malformed-date": {"from": "next tuesday"},
+}
+
+
+@pytest.mark.parametrize("params", INVALID_SEARCHES.values(), ids=INVALID_SEARCHES.keys())
+def test_search_with_an_invalid_range_or_date_is_rejected_with_422(client, user_token, params):
+    response = client.get(
+        "/api/events/search", params=params, headers={"Authorization": f"Bearer {user_token}"}
+    )
+
+    assert response.status_code == 422
