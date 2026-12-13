@@ -10,32 +10,17 @@ def auth(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-def register_and_log_in(client, email):
-    credentials = {"email": email, "password": "member-pass-123"}
-    registered = client.post("/api/auth/register", json={"name": "Other", **credentials})
-    assert registered.status_code == 201, registered.text
-    return client.post("/api/auth/login", json=credentials).json()["access_token"]
-
-
-def book(client, token, event_id, tickets):
-    response = client.post(
-        f"/api/events/{event_id}/book", json={"tickets": tickets}, headers=auth(token)
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
-
-
 def test_my_bookings_lists_only_my_own_newest_first_with_event_details(
-    client, user_token, create_event
+    client, user_token, new_user_token, create_event, book
 ):
-    other_token = register_and_log_in(client, "other@example.com")
+    other_token = new_user_token("other@example.com")
     rock = create_event(code="ROCK-01", name="Rock Night", ticketPriceCents=2500)
     jazz = create_event(
         code="JAZZ-01", name="Jazz Evening", venue="Riverside Hall", ticketPriceCents=4000
     )
-    first = book(client, user_token, rock["id"], 2)
-    theirs = book(client, other_token, rock["id"], 1)
-    second = book(client, user_token, jazz["id"], 1)
+    first = book(user_token, rock["id"], 2)
+    theirs = book(other_token, rock["id"], 1)
+    second = book(user_token, jazz["id"], 1)
     # Cancelled bookings stay in the history (set directly: cancel has no route yet).
     with client.app.state.session_factory() as session:
         session.execute(update(Booking).where(Booking.id == first["id"]).values(status="CANCELLED"))

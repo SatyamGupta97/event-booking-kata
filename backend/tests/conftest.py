@@ -59,14 +59,24 @@ def client(make_client: Callable[..., TestClient]) -> TestClient:
 
 
 @pytest.fixture
-def user_token(client: TestClient) -> str:
-    """Register a regular user through the API, log in, and return their access token."""
-    credentials = {"email": "member@example.com", "password": "member-pass-123"}
-    registered = client.post("/api/auth/register", json={"name": "Member", **credentials})
-    assert registered.status_code == 201, registered.text
-    logged_in = client.post("/api/auth/login", json=credentials)
-    assert logged_in.status_code == 200, logged_in.text
-    return logged_in.json()["access_token"]
+def new_user_token(client: TestClient) -> Callable[[str], str]:
+    """Register a regular user with this email through the API; return their token."""
+
+    def register_and_log_in(email: str) -> str:
+        credentials = {"email": email, "password": "member-pass-123"}
+        registered = client.post("/api/auth/register", json={"name": "Member", **credentials})
+        assert registered.status_code == 201, registered.text
+        logged_in = client.post("/api/auth/login", json=credentials)
+        assert logged_in.status_code == 200, logged_in.text
+        return logged_in.json()["access_token"]
+
+    return register_and_log_in
+
+
+@pytest.fixture
+def user_token(new_user_token: Callable[[str], str]) -> str:
+    """A regular user's access token."""
+    return new_user_token("member@example.com")
 
 
 @pytest.fixture
@@ -138,3 +148,19 @@ def seats_left(client: TestClient) -> Callable[[int], int]:
             return session.get(Event, event_id).seats_available
 
     return read
+
+
+@pytest.fixture
+def book(client: TestClient) -> Callable[[str, int, int], dict]:
+    """Book tickets through the API as the token's user; returns the booking JSON."""
+
+    def make_booking(token: str, event_id: int, tickets: int) -> dict:
+        response = client.post(
+            f"/api/events/{event_id}/book",
+            json={"tickets": tickets},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return make_booking
