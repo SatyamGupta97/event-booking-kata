@@ -2,13 +2,13 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { Button, FormAlert, TextField } from '../components/ui'
 import { AuthCard } from './AuthCard'
-import { useAuthForm } from './useAuthForm'
+import { useFormSubmit } from '../components/useFormSubmit'
 
 export function RegisterPage() {
   const { account, register } = useAuth()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/events'
-  const { busy, message, fieldErrors, onSubmit } = useAuthForm((form) =>
+  const { busy, message, fieldErrors, onSubmit } = useFormSubmit((form) =>
     register({
       name: String(form.get('name')),
       email: String(form.get('email')),

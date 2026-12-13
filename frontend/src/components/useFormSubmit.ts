@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { GENERIC_MESSAGE } from '../api/errors'
 
-/** Submit state shared by the auth forms: busy flag, form-level message, per-field errors. */
-export function useAuthForm(action: (form: FormData) => Promise<void>) {
+/** Submit state for a form: busy flag, form-level message, per-field errors from the API. */
+export function useFormSubmit(action: (form: FormData) => Promise<void>) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
