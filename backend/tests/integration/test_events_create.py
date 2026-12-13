@@ -64,3 +64,17 @@ def test_free_event_with_no_seats_yet_is_accepted(client, admin_token):
     response = admin_creates(client, admin_token, payload)
 
     assert response.status_code == 201, response.text
+
+
+def test_create_event_with_duplicate_code_is_rejected_with_409(
+    client, admin_token, database_path
+):
+    admin_creates(client, admin_token, VALID_EVENT)
+
+    response = admin_creates(client, admin_token, {**VALID_EVENT, "name": "Another Night"})
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Event code already exists"}
+    with closing(sqlite3.connect(database_path)) as db:
+        rows = db.execute("SELECT code, name FROM events").fetchall()
+    assert rows == [("ROCK-01", "Rock Night")]
