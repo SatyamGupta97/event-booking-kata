@@ -1,5 +1,9 @@
 """POST /api/events: admins create events."""
+import sqlite3
+from contextlib import closing
 from unittest.mock import ANY
+
+import pytest
 
 VALID_EVENT = {
     "code": "ROCK-01",
@@ -12,10 +16,51 @@ VALID_EVENT = {
 }
 
 
-def test_admin_creates_an_event(client, admin_token):
-    response = client.post(
-        "/api/events", json=VALID_EVENT, headers={"Authorization": f"Bearer {admin_token}"}
+def admin_creates(client, admin_token, payload):
+    return client.post(
+        "/api/events", json=payload, headers={"Authorization": f"Bearer {admin_token}"}
     )
+
+
+def test_admin_creates_an_event(client, admin_token):
+    response = admin_creates(client, admin_token, VALID_EVENT)
 
     assert response.status_code == 201, response.text
     assert response.json() == {"id": ANY, **VALID_EVENT}
+
+
+def without(field):
+    return {key: value for key, value in VALID_EVENT.items() if key != field}
+
+
+INVALID_EVENTS = {
+    **{f"missing-{field}": without(field) for field in VALID_EVENT},
+    "unknown-category": {**VALID_EVENT, "category": "opera"},
+    "negative-price": {**VALID_EVENT, "ticketPriceCents": -1},
+    "decimal-price": {**VALID_EVENT, "ticketPriceCents": 25.5},
+    "negative-seats": {**VALID_EVENT, "seatsAvailable": -1},
+    "decimal-seats": {**VALID_EVENT, "seatsAvailable": 1.5},
+    "starts-in-the-past": {**VALID_EVENT, "startsAt": "2020-03-01T19:00:00Z"},
+    "no-timezone": {**VALID_EVENT, "startsAt": "2030-03-01T19:00:00"},
+}
+
+
+@pytest.mark.parametrize("payload", INVALID_EVENTS.values(), ids=INVALID_EVENTS.keys())
+def test_create_event_with_invalid_data_is_rejected_with_422(
+    client, admin_token, database_path, payload
+):
+    response = admin_creates(client, admin_token, payload)
+
+    assert response.status_code == 422
+    with closing(sqlite3.connect(database_path)) as db:
+        (event_count,) = db.execute("SELECT COUNT(*) FROM events").fetchone()
+    assert event_count == 0
+
+
+def test_free_event_with_no_seats_yet_is_accepted(client, admin_token):
+    # Price 0 is a free event; seats 0 is fine because admins can add seats later.
+    payload = {**VALID_EVENT, "ticketPriceCents": 0, "seatsAvailable": 0}
+
+    response = admin_creates(client, admin_token, payload)
+
+    assert response.status_code == 201, response.text
