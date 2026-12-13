@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { tokenStore } from '../api/token'
 import { fakeToken } from '../test/fakeToken'
 import { jsonResponse, mockFetch, requestBody } from '../test/http'
@@ -58,6 +58,31 @@ describe('login', () => {
 
     expect(await screen.findByRole('button', { name: /sign in/i })).toBeInTheDocument()
     expect(tokenStore.get()).toBeNull()
+  })
+})
+
+describe('header on phones', () => {
+  it('keeps the email and sign out in the account menu', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    tokenStore.set(fakeToken())
+    localStorage.setItem('accountEmail', 'ana@example.com')
+    const { user } = renderApp('/events')
+
+    const account = await screen.findByRole('button', { name: /account/i })
+    expect(screen.queryByRole('button', { name: /sign out/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('ana@example.com')).not.toBeInTheDocument()
+
+    await user.click(account)
+    expect(account).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('ana@example.com')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /sign out/i }))
+    expect(await screen.findByRole('button', { name: /sign in/i })).toBeInTheDocument()
   })
 })
 
