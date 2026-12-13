@@ -80,3 +80,10 @@ def test_booking_an_event_that_has_started_is_rejected_with_409(
     assert response.status_code == 409
     assert response.json() == {"detail": "Event has already started"}
     assert seats_left(event_id) == 100
+
+
+def test_booking_an_unknown_event_is_rejected_with_404(client, user_token):
+    response = book(client, user_token, 999, {"tickets": 2})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Event not found"}
