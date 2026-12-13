@@ -14,6 +14,13 @@ class BookingService:
     def list_mine(self, user_id: int) -> list[Booking]:
         return self._uow.bookings.list_for_user(user_id)
 
+    def cancel(self, user_id: int, booking_id: int) -> Booking:
+        booking = self._uow.bookings.get(booking_id)
+        if self._uow.bookings.mark_cancelled(booking_id):
+            self._uow.events.release_seats(booking.event_id, booking.tickets)
+        self._uow.commit()  # Status and seats change together, or not at all.
+        return booking
+
     def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
         now = datetime.now(UTC)
         event = self._uow.events.get(event_id)
