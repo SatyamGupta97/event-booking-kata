@@ -120,7 +120,7 @@ export function BookModal({ event, onClose, onSeatsChanged }: Props) {
               </div>
             </div>
 
-            <div className="flex items-baseline justify-between gap-3 border-t border-b-4 border-ink border-b-double py-3.5 font-mono">
+            <div className="flex items-baseline justify-between gap-3 border-t border-b-4 border-double border-ink py-3.5 font-mono">
               <span className="text-sm">
                 {tickets} × {formatCents(event.ticketPriceCents)}
               </span>

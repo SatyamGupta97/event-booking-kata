@@ -85,7 +85,7 @@ export function EventCard({ event, onBook }: { event: EventItem; onBook: (event:
       {soldOut && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[34%] left-[30%] -rotate-[14deg] border-4 border-double border-ink bg-card/70 px-4 py-1 font-display text-[46px] leading-none font-extrabold tracking-[0.12em] opacity-90"
+          className="pointer-events-none absolute top-[34%] left-[30%] -rotate-[14deg] border-4 border-double border-ink bg-card/70 px-4 py-1 font-display text-[36px] leading-none whitespace-nowrap sm:text-[46px] font-extrabold tracking-[0.12em] opacity-90"
         >
           SOLD OUT
         </div>
