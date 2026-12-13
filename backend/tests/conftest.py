@@ -110,17 +110,17 @@ def create_event(client: TestClient, admin_token: str) -> Callable[..., dict]:
 
 
 @pytest.fixture
-def add_past_event(client: TestClient) -> Callable[[str], None]:
+def add_past_event(client: TestClient) -> Callable[..., None]:
     """Insert an event that has already started, straight through the repository.
 
     The API refuses past start times, so this is the only way to get one.
     """
 
-    def add(code: str) -> None:
+    def add(code: str, name: str = "Old Event") -> None:
         with client.app.state.session_factory() as session:
             EventRepository(session).add(
                 Event(
-                    code=code, name=f"Event {code}", venue="Main Hall", category="concert",
+                    code=code, name=name, venue="Main Hall", category="concert",
                     starts_at=datetime(2020, 3, 1, 19, tzinfo=UTC), ticket_price_cents=2500,
                     seats_available=100,
                 )

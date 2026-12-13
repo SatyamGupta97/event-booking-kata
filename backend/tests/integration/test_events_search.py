@@ -1,0 +1,38 @@
+"""GET /api/events/search: filters from the brief, upcoming events only."""
+import pytest
+
+SEARCHES = {
+    "name-partial-any-case": ({"name": "rOcK"}, ["ROCK"]),
+    "venue-partial-any-case": ({"venue": "HALL"}, ["ROCK", "JAZZ"]),
+    "category": ({"category": "conference"}, ["TECH"]),
+    "date-range-inclusive": (
+        {"from": "2030-04-01T19:00:00Z", "to": "2030-05-01T09:00:00Z"}, ["JAZZ", "TECH"]
+    ),
+    "price-range-inclusive": ({"minPriceCents": 2500, "maxPriceCents": 4000}, ["ROCK", "JAZZ"]),
+    "filters-combine": ({"venue": "hall", "minPriceCents": 3000}, ["JAZZ"]),
+    "past-events-excluded": ({"name": "rock classics"}, []),
+}
+
+
+@pytest.mark.parametrize(("params", "expected_codes"), SEARCHES.values(), ids=SEARCHES.keys())
+def test_search_events(client, user_token, create_event, add_past_event, params, expected_codes):
+    create_event(
+        code="ROCK", name="Rock Night", venue="Main Hall", category="concert",
+        startsAt="2030-03-01T19:00:00Z", ticketPriceCents=2500,
+    )
+    create_event(
+        code="JAZZ", name="Jazz Evening", venue="Riverside Hall", category="concert",
+        startsAt="2030-04-01T19:00:00Z", ticketPriceCents=4000,
+    )
+    create_event(
+        code="TECH", name="Tech Summit", venue="Expo Centre", category="conference",
+        startsAt="2030-05-01T09:00:00Z", ticketPriceCents=10000,
+    )
+    add_past_event("OLD", name="Rock Classics")
+
+    response = client.get(
+        "/api/events/search", params=params, headers={"Authorization": f"Bearer {user_token}"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert [event["code"] for event in response.json()] == expected_codes
