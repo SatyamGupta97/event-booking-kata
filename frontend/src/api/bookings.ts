@@ -1,3 +1,4 @@
+import { apiRequest } from './client'
 import type { Booking, Category } from './events'
 
 export type BookedEvent = {
@@ -10,3 +11,11 @@ export type BookedEvent = {
 }
 
 export type MyBooking = Booking & { event: BookedEvent }
+
+export function myBookings() {
+  return apiRequest<MyBooking[]>('/api/bookings/me')
+}
+
+export function cancelBooking(bookingId: number) {
+  return apiRequest<Booking>(`/api/bookings/${bookingId}/cancel`, { method: 'POST' })
+}

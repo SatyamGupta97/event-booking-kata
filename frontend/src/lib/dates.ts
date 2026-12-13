@@ -44,3 +44,9 @@ export function endOfDay(day: string): string {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(year, month - 1, date, 23, 59, 59, 999).toISOString()
 }
+
+/** "13 Dec 2026, 10:00" in the viewer's time zone. */
+export function dateTime(iso: string): string {
+  const { day, monthYear, time } = stubDate(iso)
+  return `${day} ${monthYear}, ${time}`
+}
