@@ -17,20 +17,21 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
 | 20 | List shows upcoming events only, soonest first |
 | 21 | Search by name, venue, category, date range, price range |
 | 22 | Update → 200; unknown id → 404; duplicate code → 409; validation incl. `seatsAvailable` → 422 |
-| 23 | Delete → 204; unknown id → 404; any bookings → 409 |
-| 24 | Non-admin → 403 on create, update, delete, add-seats (parametrized) |
+| 23 | Delete → 204; unknown id → 404 (any bookings → 409 is listed under Bookings, once bookings exist) |
+| 24 | Non-admin → 403 on create, update, delete (parametrized; add-seats joins it in cycle 31) |
 
 ## Bookings
 
 | # | Cycle |
 |---|---|
 | 25 | Book → 201, status CONFIRMED, seats decrease, total price snapshot |
+| 25a | Delete an event that has any booking, even a cancelled one → 409, event kept |
 | 26 | Invalid ticket count → 422, seats unchanged (parametrized) |
 | 27 | More tickets than seats → 409, seats unchanged; exactly the remaining seats succeeds |
 | 28 | Event already started → 409 (injected clock) |
 | 29 | Unknown event → 404 |
 | 30 | Concurrent bookings never overbook |
-| 31 | Add seats → seats increase; invalid count → 422; unknown event → 404 |
+| 31 | Add seats → seats increase; invalid count → 422; unknown event → 404; add `POST /add-seats` to the non-admin 403 test |
 | 32 | My bookings → only your own, with event details |
 | 33 | Cancel your own booking → CANCELLED, seats returned |
 | 34 | Cancel someone else's → 403; twice → 409; after the event starts → 409; unknown → 404 |
