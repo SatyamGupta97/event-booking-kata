@@ -14,10 +14,12 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.domain.roles import Role
 from app.repositories.event_repository import EventRepository
+from app.repositories.unit_of_work import BookingUnitOfWork
 from app.repositories.user_repository import UserRepository
 from app.security.passwords import PasswordHasher
 from app.security.tokens import decode_access_token
 from app.services.auth_service import AuthService
+from app.services.booking_service import BookingService
 from app.services.event_service import EventService
 
 
@@ -44,6 +46,10 @@ def get_auth_service(
 
 def get_event_service(session: Session = Depends(get_session)) -> EventService:
     return EventService(EventRepository(session))
+
+
+def get_booking_service(session: Session = Depends(get_session)) -> BookingService:
+    return BookingService(BookingUnitOfWork(session))
 
 
 @dataclass(frozen=True)

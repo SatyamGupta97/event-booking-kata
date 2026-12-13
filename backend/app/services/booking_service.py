@@ -1,0 +1,27 @@
+"""Booking business logic. Knows nothing about HTTP or SQL."""
+from datetime import UTC, datetime
+
+from app.domain.booking_status import BookingStatus
+from app.models.booking import Booking
+from app.repositories.unit_of_work import BookingUnitOfWork
+
+
+class BookingService:
+    def __init__(self, uow: BookingUnitOfWork) -> None:
+        self._uow = uow
+
+    def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
+        event = self._uow.events.get(event_id)
+        self._uow.events.take_seats(event_id, tickets)
+        booking = self._uow.bookings.add(
+            Booking(
+                user_id=user_id,
+                event_id=event_id,
+                tickets=tickets,
+                total_price_cents=event.ticket_price_cents * tickets,
+                status=BookingStatus.CONFIRMED,
+                booked_at=datetime.now(UTC),
+            )
+        )
+        self._uow.commit()
+        return booking

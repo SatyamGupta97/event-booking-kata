@@ -15,11 +15,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.api.error_handlers import domain_error_handler, validation_error_handler
-from app.api.routers import auth, events, health
+from app.api.routers import auth, bookings, events, health
 from app.config import load_settings
 from app.db import Base
 from app.domain.errors import DomainError
-from app.models import event, user  # noqa: F401  (registers the tables on Base.metadata)
+from app.models import booking, event, user  # noqa: F401  (registers the tables on Base.metadata)
 from app.security.passwords import PasswordHasher
 
 
@@ -39,5 +39,6 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(events.router)
+    app.include_router(bookings.router)
     return app
 

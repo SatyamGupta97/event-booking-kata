@@ -1,0 +1,23 @@
+"""Booking endpoints: HTTP concerns only (parse request, shape response)."""
+from fastapi import APIRouter, Depends, status
+
+from app.api.dependencies import CurrentUser, get_booking_service, get_current_user
+from app.models.booking import Booking
+from app.schemas.booking import BookingRequest, BookingResponse
+from app.services.booking_service import BookingService
+
+router = APIRouter(prefix="/api", tags=["bookings"])
+
+
+@router.post(
+    "/events/{event_id}/book",
+    status_code=status.HTTP_201_CREATED,
+    response_model=BookingResponse,
+)
+def book_tickets(
+    event_id: int,
+    payload: BookingRequest,
+    user: CurrentUser = Depends(get_current_user),
+    bookings: BookingService = Depends(get_booking_service),
+) -> Booking:
+    return bookings.book(user.id, event_id, payload.tickets)
