@@ -40,6 +40,7 @@ def make_client(
         monkeypatch.setenv("JWT_SECRET", jwt_secret)
         # Never inherit a value from the developer's shell: tests see the default.
         monkeypatch.delenv("ACCESS_TOKEN_EXPIRE_MINUTES", raising=False)
+        monkeypatch.delenv("CORS_ORIGINS", raising=False)
         # Cheapest bcrypt cost, for speed. Production keeps the secure default.
         monkeypatch.setenv("BCRYPT_ROUNDS", "4")
         for name, value in extra_env.items():
