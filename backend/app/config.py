@@ -9,6 +9,7 @@ from dataclasses import dataclass
 DEFAULT_DATABASE_URL = "sqlite:///./event_booking.db"
 DEFAULT_TOKEN_LIFETIME_MINUTES = 60
 DEFAULT_BCRYPT_ROUNDS = 12
+DEFAULT_CORS_ORIGINS = "http://localhost:5173"  # The Vite dev server.
 # bcrypt refuses below 4; above 16 each hash takes seconds (31 would take a day).
 MIN_BCRYPT_ROUNDS, MAX_BCRYPT_ROUNDS = 4, 16
 
@@ -19,6 +20,7 @@ class Settings:
     jwt_secret: str
     token_lifetime_minutes: int
     bcrypt_rounds: int
+    cors_origins: list[str]
 
 
 def load_settings() -> Settings:
@@ -34,6 +36,12 @@ def load_settings() -> Settings:
         jwt_secret=os.environ["JWT_SECRET"],  # Required: never sign tokens with a default.
         token_lifetime_minutes=token_lifetime_minutes,
         bcrypt_rounds=load_bcrypt_rounds(),
+        # Comma-separated, e.g. "https://tickets.vercel.app,http://localhost:5173".
+        cors_origins=[
+            origin.strip()
+            for origin in os.environ.get("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
+            if origin.strip()
+        ],
     )
 
 

@@ -11,6 +11,7 @@ module. Run the server with uvicorn's factory mode instead:
 """
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 
 from app.api.error_handlers import domain_error_handler, validation_error_handler
@@ -35,6 +36,14 @@ def create_app() -> FastAPI:
     app.state.password_hasher = PasswordHasher(settings.bcrypt_rounds)
     app.state.clock = system_clock  # Tests swap in a clock they control.
 
+    # The frontend is served from another origin (Vercel), so the browser needs
+    # CORS headers. Tokens travel in the Authorization header, not cookies.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["*"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(DomainError, domain_error_handler)
     app.include_router(health.router)
