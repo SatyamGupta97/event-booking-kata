@@ -25,6 +25,10 @@ class EventNotFoundError(DomainError):
     """Raised when no event has the given id."""
 
 
+class NotEnoughSeatsError(DomainError):
+    """Raised when a booking asks for more tickets than the event has seats left."""
+
+
 class EmailBelongsToRegularUserError(Exception):
     """Raised when the admin seed names an email that a regular user already has.
 

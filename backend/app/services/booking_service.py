@@ -2,6 +2,7 @@
 from datetime import UTC, datetime
 
 from app.domain.booking_status import BookingStatus
+from app.domain.errors import NotEnoughSeatsError
 from app.models.booking import Booking
 from app.repositories.unit_of_work import BookingUnitOfWork
 
@@ -12,7 +13,8 @@ class BookingService:
 
     def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
         event = self._uow.events.get(event_id)
-        self._uow.events.take_seats(event_id, tickets)
+        if not self._uow.events.take_seats(event_id, tickets):
+            raise NotEnoughSeatsError()  # Nothing was changed, so nothing to undo.
         booking = self._uow.bookings.add(
             Booking(
                 user_id=user_id,
