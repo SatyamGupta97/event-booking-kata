@@ -68,9 +68,16 @@ def test_protected_route_with_expired_token_is_rejected_with_401(client, jwt_sec
     assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
-def test_admin_only_route_rejects_a_regular_user_with_403(client, user_token):
-    # No request body on purpose: a non-admin is refused before their input is even read.
-    response = client.post("/api/events", headers={"Authorization": f"Bearer {user_token}"})
+ADMIN_ONLY_ROUTES = [("POST", "/api/events"), ("PUT", "/api/events/1"), ("DELETE", "/api/events/1")]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"), ADMIN_ONLY_ROUTES, ids=[f"{m} {p}" for m, p in ADMIN_ONLY_ROUTES]
+)
+def test_admin_only_route_rejects_a_regular_user_with_403(client, user_token, method, path):
+    # No request body and no such event on purpose: a non-admin is refused
+    # before their input is even read or the event is looked up.
+    response = client.request(method, path, headers={"Authorization": f"Bearer {user_token}"})
 
     assert response.status_code == 403
     assert response.json() == {"detail": "Admin access required"}
