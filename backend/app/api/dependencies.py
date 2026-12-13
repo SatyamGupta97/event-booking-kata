@@ -12,6 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.domain.clock import Clock
 from app.domain.roles import Role
 from app.repositories.event_repository import EventRepository
 from app.repositories.unit_of_work import BookingUnitOfWork
@@ -48,8 +49,14 @@ def get_event_service(session: Session = Depends(get_session)) -> EventService:
     return EventService(EventRepository(session))
 
 
-def get_booking_service(session: Session = Depends(get_session)) -> BookingService:
-    return BookingService(BookingUnitOfWork(session))
+def get_clock(request: Request) -> Clock:
+    return request.app.state.clock
+
+
+def get_booking_service(
+    session: Session = Depends(get_session), clock: Clock = Depends(get_clock)
+) -> BookingService:
+    return BookingService(BookingUnitOfWork(session), clock)
 
 
 @dataclass(frozen=True)

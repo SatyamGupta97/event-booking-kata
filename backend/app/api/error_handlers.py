@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.domain.errors import (
+    BookingAlreadyCancelledError,
+    BookingNotFoundError,
     DomainError,
     EmailAlreadyRegisteredError,
     EventAlreadyStartedError,
@@ -13,6 +15,7 @@ from app.domain.errors import (
     EventNotFoundError,
     InvalidCredentialsError,
     NotEnoughSeatsError,
+    NotYourBookingError,
 )
 
 # The only place business errors meet HTTP: the domain itself stays framework-free.
@@ -26,6 +29,9 @@ DOMAIN_ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     EventNotFoundError: (status.HTTP_404_NOT_FOUND, "Event not found"),
     EventAlreadyStartedError: (status.HTTP_409_CONFLICT, "Event has already started"),
     NotEnoughSeatsError: (status.HTTP_409_CONFLICT, "Not enough seats available"),
+    BookingNotFoundError: (status.HTTP_404_NOT_FOUND, "Booking not found"),
+    NotYourBookingError: (status.HTTP_403_FORBIDDEN, "You can only cancel your own bookings"),
+    BookingAlreadyCancelledError: (status.HTTP_409_CONFLICT, "Booking is already cancelled"),
 }
 
 

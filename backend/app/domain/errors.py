@@ -9,6 +9,18 @@ class DomainError(Exception):
     """Base class for every business-rule error."""
 
 
+class BookingAlreadyCancelledError(DomainError):
+    """Raised when cancelling a booking that is already cancelled."""
+
+
+class BookingNotFoundError(DomainError):
+    """Raised when no booking has the given id."""
+
+
+class NotYourBookingError(DomainError):
+    """Raised when someone other than the booking's owner tries to cancel it."""
+
+
 class EmailAlreadyRegisteredError(DomainError):
     """Raised when registering with an email that already belongs to a user."""
 

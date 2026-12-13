@@ -17,6 +17,7 @@ from app.api.error_handlers import domain_error_handler, validation_error_handle
 from app.api.routers import auth, bookings, events, health
 from app.config import load_settings
 from app.db import Base, create_db_engine
+from app.domain.clock import system_clock
 from app.domain.errors import DomainError
 from app.models import booking, event, user  # noqa: F401  (registers the tables on Base.metadata)
 from app.security.passwords import PasswordHasher
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
     Base.metadata.create_all(engine)
     app.state.session_factory = sessionmaker(engine)
     app.state.password_hasher = PasswordHasher(settings.bcrypt_rounds)
+    app.state.clock = system_clock  # Tests swap in a clock they control.
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(DomainError, domain_error_handler)
