@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest, NETWORK_MESSAGE } from './client'
+import { ApiError, apiRequest, NETWORK_MESSAGE, onUnauthorized } from './client'
 import { tokenStore } from './token'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -79,5 +79,20 @@ describe('apiRequest', () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 0, message: NETWORK_MESSAGE })
+  })
+})
+
+describe('an expired or rejected token', () => {
+  it('is cleared and reported when the API answers 401 to a request that sent it', async () => {
+    tokenStore.set('expired.token.value')
+    const listener = vi.fn()
+    const unsubscribe = onUnauthorized(listener)
+    fetchMock.mockResolvedValue(jsonResponse(401, { detail: 'Could not validate credentials' }))
+
+    await apiRequest('/api/events').catch(() => undefined)
+    unsubscribe()
+
+    expect(tokenStore.get()).toBeNull()
+    expect(listener).toHaveBeenCalledOnce()
   })
 })

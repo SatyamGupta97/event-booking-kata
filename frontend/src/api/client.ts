@@ -45,3 +45,7 @@ export async function apiRequest<T>(path: string, { method = 'GET', body }: Requ
   }
   return data as T
 }
+
+export function onUnauthorized(_listener: () => void): () => void {
+  return () => undefined
+}
