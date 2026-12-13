@@ -68,7 +68,12 @@ def test_protected_route_with_expired_token_is_rejected_with_401(client, jwt_sec
     assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
-ADMIN_ONLY_ROUTES = [("POST", "/api/events"), ("PUT", "/api/events/1"), ("DELETE", "/api/events/1")]
+ADMIN_ONLY_ROUTES = [
+    ("POST", "/api/events"),
+    ("PUT", "/api/events/1"),
+    ("DELETE", "/api/events/1"),
+    ("POST", "/api/events/1/add-seats"),
+]
 
 
 @pytest.mark.parametrize(
