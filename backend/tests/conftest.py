@@ -1,11 +1,14 @@
 """Shared pytest fixtures."""
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.models.event import Event
+from app.repositories.event_repository import EventRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
 
@@ -82,3 +85,45 @@ def admin_token(client: TestClient) -> str:
     logged_in = client.post("/api/auth/login", json=credentials)
     assert logged_in.status_code == 200, logged_in.text
     return logged_in.json()["access_token"]
+
+
+@pytest.fixture
+def create_event(client: TestClient, admin_token: str) -> Callable[..., dict]:
+    """Create an upcoming event through the API as the admin; returns the JSON body.
+
+    Defaults give a valid event; pass camelCase overrides, e.g. code="JAZZ-01".
+    """
+
+    def create(**overrides: object) -> dict:
+        payload = {
+            "code": "ROCK-01", "name": "Rock Night", "venue": "Main Hall",
+            "category": "concert", "startsAt": "2030-03-01T19:00:00Z",
+            "ticketPriceCents": 2500, "seatsAvailable": 100, **overrides,
+        }
+        response = client.post(
+            "/api/events", json=payload, headers={"Authorization": f"Bearer {admin_token}"}
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return create
+
+
+@pytest.fixture
+def add_past_event(client: TestClient) -> Callable[[str], None]:
+    """Insert an event that has already started, straight through the repository.
+
+    The API refuses past start times, so this is the only way to get one.
+    """
+
+    def add(code: str) -> None:
+        with client.app.state.session_factory() as session:
+            EventRepository(session).add(
+                Event(
+                    code=code, name=f"Event {code}", venue="Main Hall", category="concert",
+                    starts_at=datetime(2020, 3, 1, 19, tzinfo=UTC), ticket_price_cents=2500,
+                    seats_available=100,
+                )
+            )
+
+    return add
