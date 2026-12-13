@@ -43,8 +43,8 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
 - `load_settings` converts Render's `postgres://` URL to `postgresql+psycopg://`
   (SQLAlchemy reads plain `postgresql://` as psycopg2, which isn't installed).
 - Opt-in Postgres test file, run only when `TEST_POSTGRES_URL` is set: the
-  duplicate email and duplicate event code races against a real Postgres
-  (Docker), since the suite only simulates Postgres's error. Run it once
-  before deploying.
+  duplicate email and duplicate event code races, plus the concurrent-booking
+  test (no overselling), against a real Postgres (Docker), since the suite
+  only simulates Postgres's error. Run it once before deploying.
 - Frontend (React + Tailwind)
 - README, screenshots, test report, `prompts/`
