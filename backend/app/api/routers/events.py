@@ -1,8 +1,11 @@
 """Event endpoints: HTTP concerns only (parse request, shape response)."""
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
+from pydantic import AwareDatetime
 
 from app.api.dependencies import get_current_user, get_event_service, require_admin
+from app.domain.categories import Category
 from app.models.event import Event
+from app.repositories.event_repository import EventSearch
 from app.schemas.event import EventCreate, EventResponse
 from app.services.event_service import EventService
 
@@ -12,6 +15,26 @@ router = APIRouter(prefix="/api/events", tags=["events"])
 @router.get("", response_model=list[EventResponse], dependencies=[Depends(get_current_user)])
 def list_events(events: EventService = Depends(get_event_service)) -> list[Event]:
     return events.list_upcoming()
+
+
+@router.get(
+    "/search", response_model=list[EventResponse], dependencies=[Depends(get_current_user)]
+)
+def search_events(
+    name: str | None = None,
+    venue: str | None = None,
+    category: Category | None = None,
+    starts_from: AwareDatetime | None = Query(None, alias="from"),
+    starts_to: AwareDatetime | None = Query(None, alias="to"),
+    min_price_cents: int | None = Query(None, alias="minPriceCents", ge=0),
+    max_price_cents: int | None = Query(None, alias="maxPriceCents", ge=0),
+    events: EventService = Depends(get_event_service),
+) -> list[Event]:
+    return events.search(
+        EventSearch(
+            name, venue, category, starts_from, starts_to, min_price_cents, max_price_cents
+        )
+    )
 
 
 @router.post(

@@ -1,4 +1,5 @@
 """Data access for events."""
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import select
@@ -10,6 +11,19 @@ from app.models.event import Event
 from app.repositories.unique_violations import is_unique_violation
 
 
+@dataclass(frozen=True)
+class EventSearch:
+    """Optional filters; None means "don't filter on this"."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: str | None = None
+    starts_from: datetime | None = None
+    starts_to: datetime | None = None
+    min_price_cents: int | None = None
+    max_price_cents: int | None = None
+
+
 class EventRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -17,6 +31,24 @@ class EventRepository:
     def list_starting_after(self, moment: datetime) -> list[Event]:
         query = select(Event).where(Event.starts_at > moment).order_by(Event.starts_at)
         return list(self._session.scalars(query))
+
+    def search(self, filters: EventSearch, starting_after: datetime) -> list[Event]:
+        query = select(Event).where(Event.starts_at > starting_after)
+        if filters.name is not None:
+            query = query.where(Event.name.icontains(filters.name, autoescape=True))
+        if filters.venue is not None:
+            query = query.where(Event.venue.icontains(filters.venue, autoescape=True))
+        if filters.category is not None:
+            query = query.where(Event.category == filters.category)
+        if filters.starts_from is not None:
+            query = query.where(Event.starts_at >= filters.starts_from)
+        if filters.starts_to is not None:
+            query = query.where(Event.starts_at <= filters.starts_to)
+        if filters.min_price_cents is not None:
+            query = query.where(Event.ticket_price_cents >= filters.min_price_cents)
+        if filters.max_price_cents is not None:
+            query = query.where(Event.ticket_price_cents <= filters.max_price_cents)
+        return list(self._session.scalars(query.order_by(Event.starts_at)))
 
     def get_by_code(self, code: str) -> Event | None:
         return self._session.scalar(select(Event).where(Event.code == code))

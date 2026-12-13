@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from app.domain.errors import EventCodeAlreadyExistsError
 from app.models.event import Event
-from app.repositories.event_repository import EventRepository
+from app.repositories.event_repository import EventRepository, EventSearch
 
 
 class EventService:
@@ -12,6 +12,9 @@ class EventService:
 
     def list_upcoming(self) -> list[Event]:
         return self._events.list_starting_after(datetime.now(UTC))
+
+    def search(self, filters: EventSearch) -> list[Event]:
+        return self._events.search(filters, starting_after=datetime.now(UTC))
 
     def create(self, event: Event) -> Event:
         if self._events.get_by_code(event.code) is not None:
