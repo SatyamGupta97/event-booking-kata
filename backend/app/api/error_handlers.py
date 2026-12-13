@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.domain.errors import (
     DomainError,
     EmailAlreadyRegisteredError,
+    EventAlreadyStartedError,
     EventCodeAlreadyExistsError,
     EventNotFoundError,
     InvalidCredentialsError,
@@ -19,6 +20,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "Invalid email or password"),
     EventCodeAlreadyExistsError: (status.HTTP_409_CONFLICT, "Event code already exists"),
     EventNotFoundError: (status.HTTP_404_NOT_FOUND, "Event not found"),
+    EventAlreadyStartedError: (status.HTTP_409_CONFLICT, "Event has already started"),
     NotEnoughSeatsError: (status.HTTP_409_CONFLICT, "Not enough seats available"),
 }
 

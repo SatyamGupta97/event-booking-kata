@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 
 from app.domain.booking_status import BookingStatus
-from app.domain.errors import NotEnoughSeatsError
+from app.domain.errors import EventAlreadyStartedError, NotEnoughSeatsError
 from app.models.booking import Booking
 from app.repositories.unit_of_work import BookingUnitOfWork
 
@@ -12,7 +12,10 @@ class BookingService:
         self._uow = uow
 
     def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
+        now = datetime.now(UTC)
         event = self._uow.events.get(event_id)
+        if event.starts_at <= now:
+            raise EventAlreadyStartedError()
         if not self._uow.events.take_seats(event_id, tickets):
             raise NotEnoughSeatsError()  # Nothing was changed, so nothing to undo.
         booking = self._uow.bookings.add(
@@ -22,7 +25,7 @@ class BookingService:
                 tickets=tickets,
                 total_price_cents=event.ticket_price_cents * tickets,
                 status=BookingStatus.CONFIRMED,
-                booked_at=datetime.now(UTC),
+                booked_at=now,
             )
         )
         self._uow.commit()

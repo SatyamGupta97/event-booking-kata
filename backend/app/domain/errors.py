@@ -25,6 +25,10 @@ class EventNotFoundError(DomainError):
     """Raised when no event has the given id."""
 
 
+class EventAlreadyStartedError(DomainError):
+    """Raised when booking (or cancelling for) an event that has already started."""
+
+
 class NotEnoughSeatsError(DomainError):
     """Raised when a booking asks for more tickets than the event has seats left."""
 
