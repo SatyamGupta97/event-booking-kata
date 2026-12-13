@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.dependencies import CurrentUser, get_booking_service, get_current_user
 from app.models.booking import Booking
-from app.schemas.booking import BookingRequest, BookingResponse
+from app.schemas.booking import BookingRequest, BookingResponse, MyBookingResponse
 from app.services.booking_service import BookingService
 
 router = APIRouter(prefix="/api", tags=["bookings"])
@@ -21,3 +21,11 @@ def book_tickets(
     bookings: BookingService = Depends(get_booking_service),
 ) -> Booking:
     return bookings.book(user.id, event_id, payload.tickets)
+
+
+@router.get("/bookings/me", response_model=list[MyBookingResponse])
+def my_bookings(
+    user: CurrentUser = Depends(get_current_user),
+    bookings: BookingService = Depends(get_booking_service),
+) -> list[Booking]:
+    return bookings.list_mine(user.id)

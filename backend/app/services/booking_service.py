@@ -11,6 +11,9 @@ class BookingService:
     def __init__(self, uow: BookingUnitOfWork) -> None:
         self._uow = uow
 
+    def list_mine(self, user_id: int) -> list[Booking]:
+        return self._uow.bookings.list_for_user(user_id)
+
     def book(self, user_id: int, event_id: int, tickets: int) -> Booking:
         now = datetime.now(UTC)
         event = self._uow.events.get(event_id)

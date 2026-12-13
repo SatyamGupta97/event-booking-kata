@@ -2,9 +2,10 @@
 from datetime import datetime
 
 from sqlalchemy import ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, UTCDateTime
+from app.models.event import Event
 
 
 class Booking(Base):
@@ -17,3 +18,5 @@ class Booking(Base):
     total_price_cents: Mapped[int]
     status: Mapped[str]
     booked_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    event: Mapped[Event] = relationship()
