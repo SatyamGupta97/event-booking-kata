@@ -1,7 +1,8 @@
 """Request/response shapes for events. JSON uses camelCase; Python stays snake_case."""
 from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import AwareDatetime, ConfigDict, field_validator
+from pydantic import AwareDatetime, ConfigDict, StringConstraints, field_validator
 
 from app.domain.categories import Category
 from app.schemas.common import CamelModel, NonNegativeInt, PositiveInt
@@ -10,7 +11,9 @@ from app.schemas.common import CamelModel, NonNegativeInt, PositiveInt
 class EventDetails(CamelModel):
     """The editable fields and their rules, shared by create and update."""
 
-    code: str
+    # " rock-01" and "ROCK-01" are the same code, so the uniqueness check can't
+    # be dodged with case or spaces.
+    code: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1)]
     name: str
     venue: str
     category: Category
