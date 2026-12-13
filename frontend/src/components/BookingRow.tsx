@@ -55,7 +55,7 @@ export function BookingRow({ booking, onCancelled, onRefused }: Props) {
         </time>
       </div>
 
-      <div className="flex min-w-0 flex-[999_1_260px] flex-col justify-center gap-1 px-5 py-4">
+      <div className="flex min-w-0 flex-[999_1_180px] flex-col justify-center gap-1 px-4 py-4 sm:px-5">
         <h2
           id={titleId}
           className={`font-display text-[30px] leading-[0.95] font-extrabold break-words uppercase ${
@@ -65,28 +65,31 @@ export function BookingRow({ booking, onCancelled, onRefused }: Props) {
           {booking.event.name}
         </h2>
         <span className={`text-[15px] ${cancelled ? '' : 'text-muted'}`}>
-          {booking.event.venue} ·{' '}
-          <span className="font-mono text-xs uppercase">Booked {dateTime(booking.bookedAt)}</span>
+          {booking.event.venue}
+          <span className="hidden sm:inline"> · </span>
+          <span className="block font-mono text-xs uppercase sm:inline">Booked {dateTime(booking.bookedAt)}</span>
         </span>
       </div>
 
-      <div className="flex flex-[0_1_auto] flex-wrap items-center justify-end gap-x-[22px] gap-y-3 px-5 py-4 font-mono">
+      <div
+        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3 sm:gap-x-[22px] border-t-[1.5px] border-dashed ${line} px-4 py-3 font-mono sm:flex sm:w-auto sm:flex-[0_1_auto] sm:flex-wrap sm:justify-end sm:border-t-0 sm:px-5 sm:py-4`}
+      >
         <span className="text-[13px] tracking-[0.06em] uppercase">{ticketCount(booking.tickets)}</span>
-        <span className="text-xl font-semibold">{formatCents(booking.totalPriceCents)}</span>
+        <span className="text-right text-xl font-semibold">{formatCents(booking.totalPriceCents)}</span>
         <span
-          className={`border-[1.5px] px-2 py-[3px] text-xs tracking-[0.12em] uppercase ${
+          className={`justify-self-start border-[1.5px] px-2 py-[3px] text-xs tracking-[0.12em] uppercase ${
             cancelled ? 'border-dashed border-muted' : 'border-ink'
           }`}
         >
           {cancelled ? 'Cancelled' : 'Confirmed'}
         </span>
         {block === 'Event started' && (
-          <span className="flex min-h-11 items-center text-xs tracking-[0.08em] text-muted uppercase">
+          <span className="flex min-h-11 items-center text-right text-xs tracking-[0.08em] text-muted uppercase">
             Event started · can't cancel
           </span>
         )}
         {!block && !confirming && (
-          <Button variant="outline" className="px-4 text-[17px]" onClick={() => setConfirming(true)}>
+          <Button variant="outline" className="px-3 text-[17px] sm:px-4" onClick={() => setConfirming(true)}>
             Cancel booking
           </Button>
         )}

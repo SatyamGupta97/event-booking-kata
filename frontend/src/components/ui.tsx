@@ -46,7 +46,7 @@ export function TextField({ label, hint, error, className = '', ...input }: Text
 
 
 const buttonBase =
-  'inline-flex min-h-11 items-center justify-center gap-2 border-[1.5px] px-5 font-display text-[19px] font-bold uppercase tracking-[0.1em] cursor-pointer disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted disabled:bg-transparent disabled:text-muted'
+  'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap border-[1.5px] px-5 font-display text-[19px] font-bold uppercase tracking-[0.1em] cursor-pointer disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted disabled:bg-transparent disabled:text-muted'
 
 const buttonVariants = {
   // Vermilion means "click me": only the main actions (Sign in, Book, Confirm booking).
