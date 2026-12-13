@@ -143,7 +143,35 @@ runs in a temporary schema that is dropped afterwards.
 | Run | Postgres | Result |
 | --- | --- | --- |
 | Local, 13 Dec 2026 | 14 (Homebrew, throwaway server) | 4 passed |
-| Render | Render free Postgres | to be run after the database is created |
+| Render, 13 Dec 2026 | Render free Postgres, External URL, run from a laptop (Python 3.11.9) | 4 passed in 33.4 s; no `kata_test_` schemas left, demo accounts intact |
 
 The seed script was also run once against that local server through a
 `postgres://` URL, to check the URL conversion end to end.
+
+## Live smoke test
+
+Run on 13 Dec 2026 against https://event-booking-kata.vercel.app and
+https://event-booking-kata.onrender.com. It drove headless Chrome through the
+real UI, with real logins and no injected tokens, and cross-checked the
+results through the API.
+
+| Check | Result |
+| --- | --- |
+| `GET /api/health` | 200 `{"status":"ok"}` |
+| CORS preflight from the Vercel origin | allowed; another origin gets no `Access-Control-Allow-Origin` |
+| Demo logins (admin and user); wrong password | both return tokens with the right role; 401 |
+| Deep links `/`, `/events`, `/bookings`, `/admin` on Vercel | 200 (SPA rewrite) |
+| Opening `/bookings` signed out → login → back to `/bookings` | works |
+| Admin creates an event in the form at 19:00 in India | stored as `13:30Z`, shown as 19:00 |
+| Admin creates `ROCK-01 ` again | 409 shown on the Code field, form kept |
+| Admin adds 50 seats | 350 → 400 |
+| Admin deletes an event with no bookings | gone |
+| User books 2 tickets for Rock Night | BOOKED, ₹3,000.00; seats 120 → 118 |
+| User cancels it from My bookings | CANCELLED; seats back to 120 |
+| Search: concerts up to ₹1,000 | only Jazz Evening |
+| Admin deletes Rock Night (it has a booking) | refused; the reason is shown in the dialog |
+| Events page at 375px | one-row header, Filters button, cards fit |
+
+It left the five demo events (Rock Night, Jazz Evening, City Derby sold out,
+Tech Summit free, Hamlet) and one cancelled booking in the demo user's
+history.

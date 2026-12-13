@@ -9,8 +9,12 @@ Admins create, edit and delete events and add seats.
 - **Tests:** 193 backend tests (pytest, 99% line coverage) and 63 frontend tests
   (Vitest + React Testing Library). See the [test report](docs/test-report.md).
 
-**Live demo:** _added after deployment._ The frontend is on Vercel; the API
-and its database are on Render.
+**Live demo:** https://event-booking-kata.vercel.app (frontend on Vercel)
+· API: https://event-booking-kata.onrender.com (Render, with Render Postgres;
+[health](https://event-booking-kata.onrender.com/api/health),
+[API docs](https://event-booking-kata.onrender.com/docs)). The API is on
+Render's free plan and sleeps when idle, so the first request after a quiet
+spell can take up to a minute.
 
 ### Demo accounts
 
