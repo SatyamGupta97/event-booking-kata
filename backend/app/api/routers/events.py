@@ -9,9 +9,9 @@ from app.services.event_service import EventService
 router = APIRouter(prefix="/api/events", tags=["events"])
 
 
-@router.get("", dependencies=[Depends(get_current_user)])
-def list_events() -> list:
-    return []
+@router.get("", response_model=list[EventResponse], dependencies=[Depends(get_current_user)])
+def list_events(events: EventService = Depends(get_event_service)) -> list[Event]:
+    return events.list_upcoming()
 
 
 @router.post(
