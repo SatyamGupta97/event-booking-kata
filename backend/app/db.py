@@ -13,10 +13,19 @@ from sqlalchemy.types import TypeDecorator
 SQLITE_BUSY_TIMEOUT_SECONDS = 10
 
 
+# Hosts such as Render hand out postgres:// or postgresql:// URLs. SQLAlchemy has no
+# "postgres" dialect and maps plain "postgresql" to psycopg2; we ship psycopg 3.
+POSTGRES_SCHEMES = ("postgres://", "postgresql://")
+PSYCOPG_SCHEME = "postgresql+psycopg://"
+
+
 def create_db_engine(database_url: str) -> Engine:
     """The one place engines are built, for the app and the seed script alike."""
     if database_url.startswith("sqlite"):
         return create_engine(database_url, connect_args={"timeout": SQLITE_BUSY_TIMEOUT_SECONDS})
+    for scheme in POSTGRES_SCHEMES:
+        if database_url.startswith(scheme):
+            database_url = PSYCOPG_SCHEME + database_url.removeprefix(scheme)
     return create_engine(database_url)
 
 

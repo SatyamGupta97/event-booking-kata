@@ -40,11 +40,13 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
 
 - ~~Named `uq_users_email` constraint~~: done; unique violations are recognised
   on SQLite and Postgres (`app/repositories/unique_violations.py`).
-- `load_settings` converts Render's `postgres://` URL to `postgresql+psycopg://`
-  (SQLAlchemy reads plain `postgresql://` as psycopg2, which isn't installed).
+- ~~Postgres URL conversion~~: done in `create_db_engine` rather than
+  `load_settings`, so the seed script gets it too. Both `postgres://` and
+  `postgresql://` become `postgresql+psycopg://` (SQLAlchemy reads plain
+  `postgresql://` as psycopg2, which isn't installed).
 - Opt-in Postgres test file, run only when `TEST_POSTGRES_URL` is set: the
   duplicate email and duplicate event code races, plus the concurrent-booking
-  test (no overselling), against a real Postgres (Docker), since the suite
+  test (no overselling), against a real Postgres (the Render database's External URL), since the suite
   only simulates Postgres's error. Run it once before deploying.
-- Frontend (React + Tailwind)
-- README, screenshots, test report, `prompts/`
+- ~~Frontend (React + Tailwind)~~: done.
+- ~~README, screenshots, test report~~: done. `prompts/` comes last.
