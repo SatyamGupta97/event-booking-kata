@@ -1,7 +1,8 @@
-const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+// The API's *Cents fields are the currency's minor unit: paise for rupees.
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 
 export function formatCents(cents: number): string {
-  return dollars.format(cents / 100)
+  return rupees.format(cents / 100)
 }
 
 export function formatTicketPrice(cents: number): string {

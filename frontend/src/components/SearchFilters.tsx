@@ -101,7 +101,7 @@ export function SearchFilters({ onSearch, fieldErrors }: Props) {
           <FieldNote id="filter-to-error" error={fieldErrors.to} />
         </label>
         <label className={`${label} sm:flex-[1_1_96px]`}>
-          Min $
+          Min ₹
           <input
             name="min"
             type="number"
@@ -115,7 +115,7 @@ export function SearchFilters({ onSearch, fieldErrors }: Props) {
           <FieldNote id="filter-minPriceCents-error" error={fieldErrors.minPriceCents} />
         </label>
         <label className={`${label} sm:flex-[1_1_96px]`}>
-          Max $
+          Max ₹
           <input
             name="max"
             type="number"
