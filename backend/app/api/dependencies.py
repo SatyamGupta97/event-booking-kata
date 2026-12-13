@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.domain.roles import Role
+from app.repositories.event_repository import EventRepository
 from app.repositories.user_repository import UserRepository
 from app.security.passwords import PasswordHasher
 from app.security.tokens import decode_access_token
 from app.services.auth_service import AuthService
+from app.services.event_service import EventService
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -38,6 +40,10 @@ def get_auth_service(
     hasher: PasswordHasher = Depends(get_password_hasher),
 ) -> AuthService:
     return AuthService(UserRepository(session), hasher)
+
+
+def get_event_service(session: Session = Depends(get_session)) -> EventService:
+    return EventService(EventRepository(session))
 
 
 @dataclass(frozen=True)

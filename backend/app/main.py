@@ -19,7 +19,7 @@ from app.api.routers import auth, events, health
 from app.config import load_settings
 from app.db import Base
 from app.domain.errors import DomainError
-from app.models import user  # noqa: F401  (registers the table on Base.metadata)
+from app.models import event, user  # noqa: F401  (registers the tables on Base.metadata)
 from app.security.passwords import PasswordHasher
 
 
