@@ -32,7 +32,13 @@ def search_events(
 ) -> list[Event]:
     return events.search(
         EventSearch(
-            name, venue, category, starts_from, starts_to, min_price_cents, max_price_cents
+            name=name,
+            venue=venue,
+            category=category,
+            starts_from=starts_from,
+            starts_to=starts_to,
+            min_price_cents=min_price_cents,
+            max_price_cents=max_price_cents,
         )
     )
 

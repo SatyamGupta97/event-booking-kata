@@ -28,10 +28,6 @@ class EventRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def list_starting_after(self, moment: datetime) -> list[Event]:
-        query = select(Event).where(Event.starts_at > moment).order_by(Event.starts_at)
-        return list(self._session.scalars(query))
-
     def search(self, filters: EventSearch, starting_after: datetime) -> list[Event]:
         query = select(Event).where(Event.starts_at > starting_after)
         if filters.name is not None:

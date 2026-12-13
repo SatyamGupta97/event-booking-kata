@@ -11,7 +11,7 @@ class EventService:
         self._events = events
 
     def list_upcoming(self) -> list[Event]:
-        return self._events.list_starting_after(datetime.now(UTC))
+        return self.search(EventSearch())  # The list is a search with no filters.
 
     def search(self, filters: EventSearch) -> list[Event]:
         return self._events.search(filters, starting_after=datetime.now(UTC))
