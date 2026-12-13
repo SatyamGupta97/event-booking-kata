@@ -68,3 +68,15 @@ def test_booking_exactly_the_seats_left_succeeds(client, user_token, create_even
 
     assert response.status_code == 201, response.text
     assert seats_left(event["id"]) == 0
+
+
+def test_booking_an_event_that_has_started_is_rejected_with_409(
+    client, user_token, add_past_event, seats_left
+):
+    event_id = add_past_event("OLD")
+
+    response = book(client, user_token, event_id, {"tickets": 2})
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Event has already started"}
+    assert seats_left(event_id) == 100
