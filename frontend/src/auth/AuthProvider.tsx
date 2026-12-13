@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (credentials: authApi.Credentials) => {
     const { access_token } = await authApi.login(credentials)
     tokenStore.set(access_token)
-    localStorage.setItem(EMAIL_KEY, credentials.email)
+    localStorage.setItem(EMAIL_KEY, credentials.email.trim().toLowerCase())
     setAccount(loadAccount())
   }, [])
 
