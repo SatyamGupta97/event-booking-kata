@@ -81,3 +81,17 @@ def test_admin_only_route_rejects_a_regular_user_with_403(client, user_token, me
 
     assert response.status_code == 403
     assert response.json() == {"detail": "Admin access required"}
+
+
+# My bookings and cancel join this list in the cycles that create those routes.
+BOOKING_ROUTES = [("POST", "/api/events/1/book")]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"), BOOKING_ROUTES, ids=[f"{m} {p}" for m, p in BOOKING_ROUTES]
+)
+def test_booking_route_without_token_is_rejected_with_401(client, method, path):
+    response = client.request(method, path, json={"tickets": 1})
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Not authenticated"}
