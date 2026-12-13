@@ -44,7 +44,8 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
   `load_settings`, so the seed script gets it too. Both `postgres://` and
   `postgresql://` become `postgresql+psycopg://` (SQLAlchemy reads plain
   `postgresql://` as psycopg2, which isn't installed).
-- Opt-in Postgres test file, run only when `TEST_POSTGRES_URL` is set: the
+- ~~Opt-in Postgres test file~~: done (`tests/postgres`), passing on a local
+  Postgres 14; still to run against Render. Run only when `TEST_POSTGRES_URL` is set: the
   duplicate email and duplicate event code races, plus the concurrent-booking
   test (no overselling), against a real Postgres (the Render database's External URL), since the suite
   only simulates Postgres's error. Run it once before deploying.

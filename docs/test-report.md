@@ -128,9 +128,22 @@ checked by hand in Chrome.
 ## Postgres
 
 The suite runs on SQLite. Two behaviours differ on Postgres: how a unique
-violation is reported, and how concurrent writers are serialized. An opt-in
-test file covers them against a real Postgres. It runs only when
-`TEST_POSTGRES_URL` is set (see the README).
+violation is reported (by constraint name, not message), and how concurrent
+writers are serialized. `tests/postgres/test_postgres.py` covers them against
+a real Postgres. It's skipped unless `TEST_POSTGRES_URL` is set, and each test
+runs in a temporary schema that is dropped afterwards.
 
-Status: to be run against the Render Postgres database before the deploy is
-called done. The result will be added here.
+| Test | What it proves on Postgres |
+| --- | --- |
+| `test_duplicate_email_raced_past_the_service_is_still_a_409_error` | `uq_users_email` is recognised by constraint name → `EmailAlreadyRegisteredError` |
+| `test_duplicate_code_raced_past_the_service_is_still_a_409_error` | `uq_events_code` likewise → `EventCodeAlreadyExistsError` |
+| `test_concurrent_bookings_never_oversell` | 10 parallel requests for 5 seats: five 201s, five 409s, 0 seats left, 5 bookings |
+| `test_book_search_and_cancel_end_to_end` | time zones round-trip (`+05:30` in, `Z` out), `ILIKE` search, booking and cancel move the seats |
+
+| Run | Postgres | Result |
+| --- | --- | --- |
+| Local, 13 Dec 2026 | 14 (Homebrew, throwaway server) | 4 passed |
+| Render | Render free Postgres | to be run after the database is created |
+
+The seed script was also run once against that local server through a
+`postgres://` URL, to check the URL conversion end to end.

@@ -157,18 +157,21 @@ to the tests that cover it, and lists what the tests don't reach. The full
 runs are in [`docs/test-report/`](docs/test-report).
 
 **Against Postgres.** The suite runs on SQLite. A separate test file repeats
-the cases where Postgres behaves differently: duplicate email and duplicate
-event code raced at the database, and concurrent bookings. It runs only when
-`TEST_POSTGRES_URL` is set:
+the cases where Postgres behaves differently:
+- duplicate email and duplicate event code raced at the database;
+- 10 concurrent bookings for 5 seats;
+- create, case-insensitive search, book and cancel, end to end.
+
+It's skipped unless `TEST_POSTGRES_URL` is set:
 
 ```bash
 cd backend
-TEST_POSTGRES_URL='postgresql://…' pytest tests/postgres
+TEST_POSTGRES_URL='<External Database URL>' pytest tests/postgres
 ```
 
-Use a database you can throw away, e.g. a local Docker Postgres or the Render
-database's **External** URL before it holds real data. The tests create and
-drop their own tables.
+Each test runs in its own temporary schema, which is dropped afterwards. The
+app's tables are never touched, so it's safe to run against the live Render
+database.
 
 Every feature was built red → green → refactor with a commit per step, so
 `git log` reads as the TDD history. The original plan is in
