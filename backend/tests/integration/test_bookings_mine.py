@@ -49,3 +49,10 @@ def test_my_bookings_lists_only_my_own_newest_first_with_event_details(
         },
     ]
     assert [booking["id"] for booking in others.json()] == [theirs["id"]]
+
+
+def test_my_bookings_is_empty_for_a_user_who_has_not_booked(client, user_token):
+    response = client.get("/api/bookings/me", headers=auth(user_token))
+
+    assert response.status_code == 200
+    assert response.json() == []
