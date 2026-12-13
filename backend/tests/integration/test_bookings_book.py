@@ -1,4 +1,6 @@
 """POST /api/events/{id}/book: a signed-in user books tickets."""
+import sqlite3
+from contextlib import closing
 from unittest.mock import ANY
 
 import pytest
@@ -25,6 +27,27 @@ def test_user_books_tickets(client, user_token, create_event, seats_left):
         "bookedAt": ANY,
     }
     assert seats_left(event["id"]) == 98
+
+
+def test_booking_total_keeps_the_price_at_the_time_of_booking(
+    client, user_token, admin_token, create_event, database_path
+):
+    event = create_event(ticketPriceCents=2500)
+    booking = book(client, user_token, event["id"], {"tickets": 2}).json()
+    editable = {key: event[key] for key in ("code", "name", "venue", "category", "startsAt")}
+
+    repriced = client.put(
+        f"/api/events/{event['id']}",
+        json={**editable, "ticketPriceCents": 9900},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+
+    assert repriced.status_code == 200, repriced.text
+    with closing(sqlite3.connect(database_path)) as db:
+        (total,) = db.execute(
+            "SELECT total_price_cents FROM bookings WHERE id = ?", (booking["id"],)
+        ).fetchone()
+    assert total == 5000  # 2 x 2500, not 2 x 9900.
 
 
 INVALID_BODIES = {
