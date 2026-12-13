@@ -37,6 +37,10 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
 
 ## Then
 
-- Named `uq_users_email` constraint (before deploying on Postgres)
+- ~~Named `uq_users_email` constraint~~: done; unique violations are recognised
+  on SQLite and Postgres (`app/repositories/unique_violations.py`).
+- Before deploying: run the suite once against a real Postgres in Docker, to
+  verify the unique-violation check on a real driver (the suite only simulates
+  Postgres's error).
 - Frontend (React + Tailwind)
 - README, screenshots, test report, `prompts/`
