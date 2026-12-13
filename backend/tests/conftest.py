@@ -164,3 +164,21 @@ def book(client: TestClient) -> Callable[[str, int, int], dict]:
         return response.json()
 
     return make_booking
+
+
+class FakeClock:
+    """Stands in for the app's clock; tests move time by setting .now."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+@pytest.fixture
+def clock(client: TestClient) -> FakeClock:
+    """Swap the app's clock for one the test controls, starting at the real time."""
+    fake = FakeClock(datetime.now(UTC))
+    client.app.state.clock = fake
+    return fake
