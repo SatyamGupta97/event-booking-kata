@@ -350,8 +350,8 @@ frontend, tests and docs. The complete, unedited chat history is in
   OUT stamp and booking rows overflowing on phones.
 - Drafted this README and the test report, which I reviewed and edited.
 
-**What I checked myself.** I read every diff before committing, re-ran the
-suites, and checked each page on a phone-sized screen. Commits whose code the
+**What I checked myself.** I reviewed each step's summary and diff, ran the
+tests myself, and checked each page on a phone-sized screen. Commits whose code the
 AI wrote carry a `Co-authored-by: Claude` trailer.
 
 **Reflection.** It made the TDD rhythm fast: small red-green steps cost
