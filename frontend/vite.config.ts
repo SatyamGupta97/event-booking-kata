@@ -2,6 +2,9 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+// Tests assert on local times and whole-day ranges; pin the zone so they pass anywhere.
+process.env.TZ = 'UTC'
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
