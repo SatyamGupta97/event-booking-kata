@@ -1,19 +1,10 @@
 """Request/response shapes for events. JSON uses camelCase; Python stays snake_case."""
 from datetime import UTC, datetime
-from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictInt, field_validator
-from pydantic.alias_generators import to_camel
+from pydantic import AwareDatetime, ConfigDict, field_validator
 
 from app.domain.categories import Category
-
-# Whole numbers only (no 25.5, no "2500"), and never negative: 0 means a free
-# event or no seats yet.
-NonNegativeInt = Annotated[StrictInt, Field(ge=0)]
-
-
-class CamelModel(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+from app.schemas.common import CamelModel, NonNegativeInt, PositiveInt
 
 
 class EventDetails(CamelModel):
@@ -46,7 +37,7 @@ class EventUpdate(EventDetails):
 
 
 class AddSeatsRequest(CamelModel):
-    seats: Annotated[StrictInt, Field(ge=1)]
+    seats: PositiveInt
 
 
 class EventResponse(CamelModel):

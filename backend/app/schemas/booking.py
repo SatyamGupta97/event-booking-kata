@@ -1,16 +1,15 @@
 """Request/response shapes for bookings."""
 from datetime import datetime
-from typing import Annotated
 
-from pydantic import ConfigDict, Field, StrictInt
+from pydantic import ConfigDict
 
-from app.schemas.event import CamelModel
+from app.schemas.common import CamelModel, PositiveInt
 
 
 class BookingRequest(CamelModel):
-    # Whole tickets only (no 1.5, no "2"), and at least one. A negative count
-    # would otherwise *add* seats through the conditional update.
-    tickets: Annotated[StrictInt, Field(ge=1)]
+    # At least one: a negative count would otherwise *add* seats through the
+    # conditional update.
+    tickets: PositiveInt
 
 
 class BookingResponse(CamelModel):
