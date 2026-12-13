@@ -63,6 +63,10 @@ class EventRepository:
         self._commit()
         return event
 
+    def delete(self, event: Event) -> None:
+        self._session.delete(event)
+        self._session.commit()
+
     def _commit(self) -> None:
         try:
             self._session.commit()

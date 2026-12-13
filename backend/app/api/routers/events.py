@@ -62,3 +62,10 @@ def update_event(
     event_id: int, payload: EventUpdate, events: EventService = Depends(get_event_service)
 ) -> Event:
     return events.update(event_id, payload.model_dump())
+
+
+@router.delete(
+    "/{event_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)]
+)
+def delete_event(event_id: int, events: EventService = Depends(get_event_service)) -> None:
+    events.delete(event_id)

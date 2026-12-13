@@ -21,6 +21,12 @@ class EventService:
             raise EventCodeAlreadyExistsError()
         return self._events.add(event)
 
+    def delete(self, event_id: int) -> None:
+        event = self._events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
+        self._events.delete(event)
+
     def update(self, event_id: int, details: dict) -> Event:
         """Replace an event's editable fields; seats are never touched here."""
         event = self._events.get(event_id)
