@@ -1,11 +1,285 @@
-# Event Ticket Booking System
+# Box Office: Event Ticket Booking System
 
-A full-stack event ticket booking system built test-first: a FastAPI backend
-(routers → services → repositories, SQLite via SQLAlchemy, JWT auth) and a
-React + Tailwind frontend.
+A full-stack ticket booking system, built test-first for the Incubyte TDD kata.
+Users browse and search upcoming events, book tickets and cancel bookings.
+Admins create, edit and delete events and add seats.
 
-> This README is a work in progress. Setup instructions, screenshots, the test
-> report and the "My AI Usage" section will be added as the project is built.
+- **Backend:** FastAPI, SQLAlchemy 2, JWT auth. Postgres in production, SQLite locally.
+- **Frontend:** React 19, TypeScript, Tailwind CSS v4, React Router.
+- **Tests:** 193 backend tests (pytest, 99% line coverage) and 63 frontend tests
+  (Vitest + React Testing Library). See the [test report](docs/test-report.md).
+
+**Live demo:** _added after deployment._ The frontend is on Vercel; the API
+and its database are on Render.
+
+![Events page](docs/screenshots/02-events.png)
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Running locally](#running-locally)
+- [Configuration](#configuration)
+- [Tests](#tests)
+- [API](#api)
+- [Design decisions](#design-decisions)
+- [Deployment](#deployment)
+- [Known limitations](#known-limitations)
+- [My AI usage](#my-ai-usage)
+
+## Features
+
+**Users**
+
+- Register and log in (JWT bearer token).
+- Browse upcoming events as ticket stubs, soonest first, with times in their
+  own time zone.
+- Search by name or venue (partial, case-insensitive), category, date range
+  and price range.
+- Book from any event card: a ticket picker limited to the seats left, with
+  a live total. Sold-out and started events can't be booked, and the button
+  says why.
+- See their bookings, newest first, cancelled ones included. Cancel a
+  confirmed booking before the event starts; the seats go back on sale.
+
+**Admins**
+
+- Create, edit and delete events and add seats.
+- A duplicate event code is reported on the Code field. Deleting an event
+  that has bookings is refused, with the reason shown in the dialog.
+
+**Business rules enforced by the API**
+
+- Event codes are unique, compared trimmed and case-insensitive (stored in
+  capitals).
+- Tickets are an integer from 1 to the seats left. An invalid request leaves
+  the seats unchanged.
+- Events must start in the future; bookings close once an event starts.
+- A booking records the user, event, tickets, the total at the time of
+  booking, booked-at and status. A later price change doesn't touch it.
+- Concurrent bookings never oversell (tested with 10 threads racing for 5
+  seats).
+- Only the owner can cancel, only before the event starts, and only once.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Book modal](docs/screenshots/03-book-modal.png) Picking tickets | ![Booked](docs/screenshots/04-booked.png) Booking confirmed |
+| ![409 in the modal](docs/screenshots/05-book-409.png) Someone else took the seats first: the 409 stays in the modal and the count updates | ![Search](docs/screenshots/06-search.png) Search: concerts up to ₹1,000 |
+| ![My bookings](docs/screenshots/07-my-bookings.png) My bookings, with the cancel confirmation | ![Admin](docs/screenshots/08-admin.png) Admin: actions menu on each event |
+| ![Duplicate code](docs/screenshots/10-admin-duplicate-code.png) Duplicate code shown on the field | ![Delete refused](docs/screenshots/11-admin-delete-409.png) Delete refused for an event with bookings |
+
+At 375px wide:
+
+| | | | |
+| --- | --- | --- | --- |
+| ![Events](docs/screenshots/m1-events.png) | ![Book sheet](docs/screenshots/m3-book-sheet.png) | ![My bookings](docs/screenshots/m4-my-bookings.png) | ![Account menu](docs/screenshots/m5-account-menu.png) |
+
+All screenshots are in [`docs/screenshots`](docs/screenshots). They were taken
+from the running app against the real API.
+
+## Running locally
+
+You need Python 3.11+ and Node 20.19+.
+
+### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+
+export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+uvicorn app.main:create_app --factory --reload
+```
+
+The API runs on http://localhost:8000, with interactive docs at
+http://localhost:8000/docs. With no `DATABASE_URL` it uses a SQLite file,
+`backend/event_booking.db`. Tables are created on startup.
+
+### 2. Create an admin
+
+Admins can't sign up through the API. The seed script creates one:
+
+```bash
+cd backend
+DATABASE_URL=sqlite:///./event_booking.db \
+ADMIN_NAME="Admin" ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='choose-a-password' \
+python -m app.seed_admin
+```
+
+It validates the input with the same rules as registration, and never prints
+the password. Running it again leaves the existing admin unchanged and says
+so. It won't promote an existing regular user.
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env               # VITE_API_URL=http://localhost:8000
+npm run dev
+```
+
+Open http://localhost:5173. Register a user, or sign in as the admin you
+created.
+
+## Configuration
+
+**Backend** (environment variables)
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `JWT_SECRET` | yes | none | Signs access tokens. The app refuses to start without it. |
+| `DATABASE_URL` | no | `sqlite:///./event_booking.db` | SQLAlchemy URL. `postgres://` and `postgresql://` URLs (as Render gives them) are converted to the psycopg 3 driver. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | no | `60` | Token lifetime; must be above 0. |
+| `BCRYPT_ROUNDS` | no | `12` | Password hashing cost, 4 to 16. |
+| `CORS_ORIGINS` | no | `http://localhost:5173` | Comma-separated origins allowed to call the API, e.g. the Vercel URL. |
+
+**Seed script:** `DATABASE_URL` is required, with no default, so it can't
+quietly create an admin in the wrong database. It also needs `ADMIN_NAME`,
+`ADMIN_EMAIL` and `ADMIN_PASSWORD`; `BCRYPT_ROUNDS` is optional.
+
+**Frontend:** `VITE_API_URL` is the base URL of the API, with no trailing
+slash. It's read at build time.
+
+## Tests
+
+```bash
+cd backend && pytest            # 193 tests; pytest --cov for coverage
+cd frontend && npm test         # 63 tests; npm run coverage for coverage
+```
+
+The [test report](docs/test-report.md) maps each business rule in the brief
+to the tests that cover it, and lists what the tests don't reach. The full
+runs are in [`docs/test-report/`](docs/test-report).
+
+**Against Postgres.** The suite runs on SQLite. A separate test file repeats
+the cases where Postgres behaves differently: duplicate email and duplicate
+event code raced at the database, and concurrent bookings. It runs only when
+`TEST_POSTGRES_URL` is set:
+
+```bash
+cd backend
+TEST_POSTGRES_URL='postgresql://…' pytest tests/postgres
+```
+
+Use a database you can throw away, e.g. a local Docker Postgres or the Render
+database's **External** URL before it holds real data. The tests create and
+drop their own tables.
+
+Every feature was built red → green → refactor with a commit per step, so
+`git log` reads as the TDD history. The original plan is in
+[`docs/test-list.md`](docs/test-list.md).
+
+## API
+
+All routes are under `/api`. Errors are `{"detail": "message"}`, or for a
+422 a list of `{loc, msg, type}`. JSON fields are camelCase. Money is an
+integer in the currency's minor unit; the UI shows rupees, so
+`ticketPriceCents: 150000` is ₹1,500.00.
+
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | anyone | `{name, email, password}` → 201 user. Password at least 8 characters. Duplicate email → 409. |
+| `POST` | `/api/auth/login` | anyone | `{email, password}` → `{access_token, token_type}`. Wrong credentials → 401. |
+| `GET` | `/api/events` | signed in | Upcoming events, soonest first. |
+| `GET` | `/api/events/search` | signed in | Query: `name`, `venue`, `category`, `from`, `to` (ISO with time zone), `minPriceCents`, `maxPriceCents`. Ranges are inclusive. |
+| `POST` | `/api/events` | admin | `{code, name, venue, category, startsAt, ticketPriceCents, seatsAvailable}` → 201. Duplicate code → 409. |
+| `PUT` | `/api/events/{id}` | admin | Full replacement of the editable fields. `seatsAvailable` → 422; use add-seats. |
+| `DELETE` | `/api/events/{id}` | admin | 204. Any booking, even a cancelled one → 409. |
+| `POST` | `/api/events/{id}/add-seats` | admin | `{seats}`, an integer of at least 1. |
+| `POST` | `/api/events/{id}/book` | signed in | `{tickets}` → 201 booking. Not enough seats, or the event has started → 409. |
+| `GET` | `/api/bookings/me` | signed in | My bookings, newest first, each with its event. |
+| `POST` | `/api/bookings/{id}/cancel` | the owner | Someone else's → 403. Started or already cancelled → 409. |
+| `GET` | `/api/health` | anyone | `{"status": "ok"}` |
+
+Categories: `concert`, `conference`, `sports`, `theatre`.
+
+## Design decisions
+
+- **Layers.** In the backend, routers handle HTTP only, services hold the
+  business rules, and repositories hold the queries. Services raise domain
+  errors; one handler maps them to status codes, and a test fails if a domain
+  error has no mapping.
+- **No overselling without locks.** Booking takes seats with one conditional
+  `UPDATE … SET seats = seats - n WHERE seats >= n` and checks it changed a
+  row. The booking row is written in the same transaction (a small unit of
+  work). Cancelling flips `CONFIRMED → CANCELLED` with a conditional update,
+  so two cancels can't both return the seats.
+- **Unique codes enforced by the database**, not only checked first, so two
+  admins creating the same code at once still get a clean 409. The check
+  recognises both the SQLite and Postgres forms of the error.
+- **Time is always aware.** The API rejects times without a time zone, and
+  stores and returns UTC. The admin form turns the browser's `datetime-local`
+  value, which has no zone, into ISO with the admin's offset, e.g.
+  `2030-03-01T19:00:00+05:30`. Event times are shown in the viewer's zone,
+  and the page says which.
+- **Money as integers** in the minor unit, never floats.
+- **An injected clock** decides "has this event started?", so those rules are
+  tested without waiting or patching time.
+- **One look, on purpose.** A box-office / gig-poster style: paper and ink,
+  condensed type, sharp corners, thin rules. Vermilion is used only for the
+  main clickable action. Disabled buttons are dashed and say why. Every
+  control is a 44px target with a visible focus ring.
+
+## Deployment
+
+The API and its Postgres database are on Render; the frontend is on Vercel.
+
+### Database: Render Postgres (free)
+
+1. In Render, **New → Postgres**, free plan, in the same region as the API.
+2. Note both URLs. The API uses the **Internal Database URL**, which only
+   works from Render services in the same region. From your laptop, the seed
+   script and the Postgres tests use the **External Database URL**.
+
+> **Render's free Postgres expires about 30 days after it's created.** Render
+> emails before it expires; after that the database and its data are gone
+> unless it's upgraded. To recreate it:
+>
+> 1. Create a new free Postgres as above (optional: `pg_dump` the old one
+>    first with its External URL, and restore it into the new one with `psql`).
+> 2. In the API service, set `DATABASE_URL` to the new **Internal** URL and
+>    save. Render redeploys, and the app creates the tables on startup.
+> 3. Re-create the admin from your laptop with the new **External** URL (see
+>    below).
+> 4. Delete the old database in Render.
+
+### API: Render web service
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `backend` |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT` |
+| Health check path | `/api/health` |
+| Environment | `DATABASE_URL` (Internal URL), `JWT_SECRET` (long random string), `CORS_ORIGINS` (the Vercel URL), `PYTHON_VERSION=3.11.9` |
+
+Free Render services sleep after about 15 minutes without traffic, so the
+first request afterwards can take up to a minute.
+
+**Create the admin.** The free plan has no shell, so run the seed script from
+your laptop against the External URL:
+
+```bash
+cd backend
+DATABASE_URL='<External Database URL>' \
+ADMIN_NAME="Admin" ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='choose-a-password' \
+python -m app.seed_admin
+```
+
+### Frontend: Vercel
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `frontend` |
+| Framework preset | Vite (build `npm run build`, output `dist`) |
+| Environment | `VITE_API_URL=https://<your-api>.onrender.com` |
+
+Then set the API's `CORS_ORIGINS` to the Vercel URL.
 
 ## Known limitations
 
@@ -21,7 +295,67 @@ React + Tailwind frontend.
   The stronger alternative is an `HttpOnly` cookie, which needs CSRF
   protection and cookie settings that work across the two domains (Vercel and
   Render).
-- **No database migrations yet.** Tables are created at startup with
-  SQLAlchemy's `create_all`, which never changes a table that already exists.
-  After a schema change, delete any local `backend/event_booking.db` so it is
-  recreated.
+- **No database migrations.** Tables are created at startup with SQLAlchemy's
+  `create_all`, which never changes a table that already exists. After a
+  schema change, delete the local `backend/event_booking.db`, or recreate the
+  Postgres database.
+- **Past events aren't listed anywhere.** The brief's list and search
+  endpoints return upcoming events only, so admins can't edit or delete an
+  event once it has started.
+- **The `…Cents` field names** hold paise once the UI shows rupees. The API
+  stays currency-neutral; only the frontend formats ₹.
+
+## My AI usage
+
+I built this project with **Claude Code** (Anthropic's coding agent, running
+Claude Opus in VS Code) as a pair programmer for the whole build: backend,
+frontend, tests and docs. The complete, unedited chat history is in
+[`prompts/`](prompts).
+
+**How I worked with it**
+
+- I set the process first: a test list, then one red → green → refactor
+  cycle at a time, each step its own commit. Early on I ran each red test
+  myself before asking for the green step. Later, to save time, I let it run
+  all three steps and reviewed each cycle before the next.
+- Halfway through, I cut the plan from a 66-item test list down to the brief's
+  endpoints and rules, with one parametrized validation test per endpoint.
+  The AI tended to add edge cases and extra tests; keeping the scope tight
+  was my job.
+- I made the design calls, and it implemented them. For example:
+  - A duplicate check that works on both SQLite and Postgres error messages.
+  - A SQLite busy timeout so the concurrency test sees 409s, not "database is
+    locked" 500s.
+  - Strict integers for tickets, with every rejection test checking the seats
+    didn't change.
+  - A test that a price change doesn't alter an existing booking's total.
+  - No price in the nested event on My bookings.
+  - 403 for admins cancelling someone else's booking.
+  - Time zones required on every date.
+- On the frontend, I rejected its first visual proposal as generic, specified
+  the box-office look (palette, fonts, ticket stub, stamp), and reviewed a
+  static preview before any code was written. After each page I asked for
+  changes: rupees with Indian grouping, a one-row phone header, the email
+  lowercased, and both 409s shown in context.
+
+**What it did**
+
+- Wrote the tests and code for each cycle, ran the suites, and showed me the
+  red failures before the green.
+- Proposed options when there was a real decision to make. For example, three
+  ways to validate the seed script's password; I chose reusing the
+  registration rules.
+- Took the screenshots by driving headless Chrome against the running app,
+  and checked layouts at 375px. That caught real bugs, such as a wrapped SOLD
+  OUT stamp and booking rows overflowing on phones.
+- Drafted this README and the test report, which I reviewed and edited.
+
+**What I checked myself.** I read every diff before committing, re-ran the
+suites, and checked each page on a phone-sized screen. Commits whose code the
+AI wrote carry a `Co-authored-by: Claude` trailer.
+
+**Reflection.** It made the TDD rhythm fast: small red-green steps cost
+seconds, so I kept them small. The main risk was over-engineering. Left
+alone, it adds defensive tests and abstractions the brief doesn't ask for,
+and its confident summaries needed checking against the actual code and
+screens.
