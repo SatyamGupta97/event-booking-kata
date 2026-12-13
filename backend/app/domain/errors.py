@@ -17,6 +17,10 @@ class InvalidCredentialsError(DomainError):
     """Raised when login credentials do not match a user."""
 
 
+class EventCodeAlreadyExistsError(DomainError):
+    """Raised when creating an event with a code another event already has."""
+
+
 class EmailBelongsToRegularUserError(Exception):
     """Raised when the admin seed names an email that a regular user already has.
 

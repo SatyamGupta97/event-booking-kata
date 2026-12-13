@@ -1,4 +1,5 @@
 """Event business logic. Knows nothing about HTTP or SQL."""
+from app.domain.errors import EventCodeAlreadyExistsError
 from app.models.event import Event
 from app.repositories.event_repository import EventRepository
 
@@ -8,4 +9,6 @@ class EventService:
         self._events = events
 
     def create(self, event: Event) -> Event:
+        if self._events.get_by_code(event.code) is not None:
+            raise EventCodeAlreadyExistsError()
         return self._events.add(event)
