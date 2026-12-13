@@ -2,7 +2,8 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import AwareDatetime, ConfigDict, StringConstraints, field_validator
+from pydantic import AwareDatetime, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import model_validator
 
 from app.domain.categories import Category
 from app.schemas.common import CamelModel, NonNegativeInt, PositiveInt
@@ -41,6 +42,31 @@ class EventUpdate(EventDetails):
 
 class AddSeatsRequest(CamelModel):
     seats: PositiveInt
+
+
+class EventSearchQuery(CamelModel):
+    """Search filters from the query string; every one is optional."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    starts_from: AwareDatetime | None = Field(None, alias="from")
+    starts_to: AwareDatetime | None = Field(None, alias="to")
+    # Plain int, not StrictInt: query-string values always arrive as text.
+    min_price_cents: int | None = Field(None, ge=0)
+    max_price_cents: int | None = Field(None, ge=0)
+
+    @model_validator(mode="after")
+    def ranges_are_in_order(self) -> "EventSearchQuery":
+        if self.starts_from and self.starts_to and self.starts_from > self.starts_to:
+            raise ValueError("'from' must not be after 'to'")
+        if (
+            self.min_price_cents is not None
+            and self.max_price_cents is not None
+            and self.min_price_cents > self.max_price_cents
+        ):
+            raise ValueError("'minPriceCents' must not be above 'maxPriceCents'")
+        return self
 
 
 class EventResponse(CamelModel):
