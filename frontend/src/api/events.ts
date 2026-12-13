@@ -1,4 +1,7 @@
-export type Category = 'concert' | 'conference' | 'sports' | 'theatre'
+import { apiRequest } from './client'
+
+export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const
+export type Category = (typeof CATEGORIES)[number]
 
 export type EventItem = {
   id: number
@@ -9,4 +12,40 @@ export type EventItem = {
   startsAt: string
   ticketPriceCents: number
   seatsAvailable: number
+}
+
+/** Query parameters of GET /api/events/search; leave a filter out to not filter on it. */
+export type SearchFilters = Partial<{
+  name: string
+  venue: string
+  category: Category
+  from: string
+  to: string
+  minPriceCents: number
+  maxPriceCents: number
+}>
+
+export type Booking = {
+  id: number
+  eventId: number
+  tickets: number
+  totalPriceCents: number
+  status: 'CONFIRMED' | 'CANCELLED'
+  bookedAt: string
+}
+
+export function listEvents() {
+  return apiRequest<EventItem[]>('/api/events')
+}
+
+export function searchEvents(filters: SearchFilters) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+  return apiRequest<EventItem[]>(`/api/events/search?${params}`)
+}
+
+export function bookEvent(eventId: number, tickets: number) {
+  return apiRequest<Booking>(`/api/events/${eventId}/book`, { method: 'POST', body: { tickets } })
 }

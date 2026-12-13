@@ -22,7 +22,7 @@ export function TextField({ label, hint, error, className = '', ...input }: Text
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? noteId : undefined}
-        className="h-11 border-[1.5px] border-ink bg-card px-3 text-base text-ink aria-invalid:border-[3px]"
+        className="h-11 min-w-0 border-[1.5px] border-ink bg-card px-3 text-base text-ink aria-invalid:border-[3px]"
         {...input}
       />
       {note && (
@@ -35,16 +35,18 @@ export function TextField({ label, hint, error, className = '', ...input }: Text
   )
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'outline' }
 
 const buttonBase =
-  'inline-flex min-h-11 items-center justify-center gap-2 border-[1.5px] px-5 font-mono text-[13px] font-semibold uppercase tracking-[0.12em] cursor-pointer disabled:cursor-not-allowed disabled:border-dashed disabled:border-ink disabled:bg-transparent disabled:text-muted'
+  'inline-flex min-h-11 items-center justify-center gap-2 border-[1.5px] px-5 font-display text-[19px] font-bold uppercase tracking-[0.1em] cursor-pointer disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted disabled:bg-transparent disabled:text-muted'
 
 const buttonVariants = {
-  // Vermilion is reserved for the main clickable action on a screen.
-  primary: 'border-vermilion bg-vermilion text-white hover:border-ink hover:bg-ink',
+  // Vermilion means "click me": only the main actions (Sign in, Book, Confirm booking).
+  primary: 'border-ink bg-vermilion text-white hover:bg-ink',
+  ink: 'border-ink bg-ink text-paper hover:bg-muted',
   outline: 'border-ink bg-transparent text-ink hover:bg-ink hover:text-paper',
 }
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof buttonVariants }
 
 export function Button({ variant = 'primary', className = '', type = 'button', ...props }: ButtonProps) {
   return <button type={type} className={`${buttonBase} ${buttonVariants[variant]} ${className}`} {...props} />
@@ -54,6 +56,15 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
 export function FormAlert({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="bg-ink px-3 py-2 font-mono text-[13px] text-paper">
+      {children}
+    </p>
+  )
+}
+
+/** Dashed-outline notice: a problem with the current action, inside a dialog or a card. */
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="border-[1.5px] border-dashed border-ink px-3 py-2.5 text-[15px] leading-snug">
       {children}
     </p>
   )
