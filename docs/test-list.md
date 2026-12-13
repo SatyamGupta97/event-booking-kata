@@ -32,8 +32,8 @@ configuration checks, and the admin seed script with the `admin_token` fixture.
 | 29 | Unknown event → 404 |
 | 30 | Concurrent bookings never overbook |
 | 31 | Add seats → seats increase; invalid count → 422; unknown event → 404; add `POST /add-seats` to the non-admin 403 test |
-| 32 | My bookings → only your own, with event details |
-| 33 | Cancel your own booking → CANCELLED, seats returned |
+| 32 | My bookings → only your own, with event details; add `GET /api/bookings/me` to the 401 test |
+| 33 | Cancel your own booking → CANCELLED, seats returned; add `POST /api/bookings/{id}/cancel` to the 401 test |
 | 34 | Cancel someone else's → 403; twice → 409; after the event starts → 409; unknown → 404 |
 
 ## Then
